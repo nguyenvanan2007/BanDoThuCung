@@ -30,25 +30,35 @@
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="coupon_code" value="<?= e($couponCode) ?>">
                 <label for="recipient_name">Tên người nhận</label>
-                <input id="recipient_name" name="recipient_name" type="text" minlength="2" maxlength="100" required value="<?= e($recipientName) ?>">
+                <input id="recipient_name" name="recipient_name" type="text" minlength="2" maxlength="100" required
+                    value="<?= e($recipientName) ?>">
 
                 <label for="phone">Số điện thoại</label>
-                <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20" required value="<?= e($phone) ?>">
+                <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20" required
+                    value="<?= e($phone) ?>">
 
                 <label for="address">Địa chỉ giao hàng</label>
-                <textarea id="address" name="address" rows="4" minlength="10" maxlength="500" required><?= e($address) ?></textarea>
+                <textarea id="address" name="address" rows="4" minlength="10" maxlength="500"
+                    required><?= e($address) ?></textarea>
 
                 <fieldset>
                     <legend>Phương thức thanh toán</legend>
                     <label>
-                        <input type="radio" name="payment_method" value="cod" <?= $paymentMethod === 'cod' ? 'checked' : '' ?>>
+                        <input type="radio" name="payment_method" value="cod"
+                            <?= $paymentMethod === 'cod' ? 'checked' : '' ?>>
                         Tiền mặt khi nhận hàng (COD)
                     </label>
                     <label>
-                        <input type="radio" name="payment_method" value="sepay" <?= $paymentMethod === 'sepay' ? 'checked' : '' ?>>
+                        <input type="radio" name="payment_method" value="sepay"
+                            <?= $paymentMethod === 'sepay' ? 'checked' : '' ?>>
                         Chuyển khoản ngân hàng bằng QR qua SePay
                     </label>
                 </fieldset>
+                <p class="form-hint">
+                    Nếu chọn chuyển khoản qua SePay, sau khi xác nhận bạn sẽ nhận mã QR để quét bằng ứng dụng ngân hàng.
+                    Giữ nguyên nội dung chuyển khoản để hệ thống tự xác nhận thanh toán.
+                    Website không lưu thông tin tài khoản ngân hàng, mật khẩu hay OTP của bạn.
+                </p>
                 <button class="button" type="submit">Xác nhận đặt hàng</button>
             </form>
         <?php elseif (!$isDemoMode && $items !== []): ?>
