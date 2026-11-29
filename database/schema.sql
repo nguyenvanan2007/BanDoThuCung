@@ -133,14 +133,17 @@ CREATE TABLE IF NOT EXISTS orders (
     total_vnd BIGINT UNSIGNED NOT NULL,
     payment_method ENUM('cod', 'sepay', 'legacy_online') NOT NULL DEFAULT 'cod',
     payment_status ENUM('unpaid', 'pending', 'paid', 'failed', 'refunded', 'cancelled') NOT NULL DEFAULT 'unpaid',
-    status ENUM('pending', 'confirmed', 'shipping', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
+    status ENUM('pending', 'confirmed', 'shipping', 'delivered', 'completed', 'returning', 'returned', 'cancelled')
+        NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    completed_at DATETIME NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_orders_order_number (order_number),
     KEY idx_orders_user_created (user_id, created_at),
     KEY idx_orders_status_created (status, created_at),
     KEY idx_orders_payment_status_created (payment_status, created_at),
+    KEY idx_orders_completed_at_status (completed_at, status),
     CONSTRAINT fk_orders_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id) ON DELETE SET NULL,
     CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE=InnoDB
@@ -172,7 +175,8 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE TABLE IF NOT EXISTS order_status_history (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id BIGINT UNSIGNED NOT NULL,
-    status ENUM('pending', 'confirmed', 'shipping', 'completed', 'cancelled') NOT NULL,
+    status ENUM('pending', 'confirmed', 'shipping', 'delivered', 'completed', 'returning', 'returned', 'cancelled')
+        NOT NULL,
     changed_by_user_id BIGINT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -181,6 +185,36 @@ CREATE TABLE IF NOT EXISTS order_status_history (
         FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
     CONSTRAINT fk_order_status_history_user
         FOREIGN KEY (changed_by_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS order_return_requests (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id BIGINT UNSIGNED NOT NULL,
+    requested_by_user_id BIGINT UNSIGNED NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+    status ENUM('pending', 'approved', 'rejected', 'received') NOT NULL DEFAULT 'pending',
+    rejection_reason VARCHAR(500) NULL,
+    reviewed_by_user_id BIGINT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    received_by_user_id BIGINT UNSIGNED NULL,
+    received_at DATETIME NULL,
+    received_note VARCHAR(500) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_return_requests_order_status (order_id, status),
+    KEY idx_return_requests_status_created (status, created_at),
+    CONSTRAINT fk_return_requests_order
+        FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    CONSTRAINT fk_return_requests_requester
+        FOREIGN KEY (requested_by_user_id) REFERENCES users (id),
+    CONSTRAINT fk_return_requests_reviewer
+        FOREIGN KEY (reviewed_by_user_id) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_return_requests_receiver
+        FOREIGN KEY (received_by_user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -247,7 +281,7 @@ CREATE TABLE IF NOT EXISTS inventory_movements (
     product_variant_id BIGINT UNSIGNED NULL,
     order_id BIGINT UNSIGNED NULL,
     changed_by_user_id BIGINT UNSIGNED NULL,
-    movement_type ENUM('restock', 'adjustment', 'order', 'cancellation') NOT NULL,
+    movement_type ENUM('restock', 'adjustment', 'order', 'cancellation', 'return') NOT NULL,
     quantity_delta INT NOT NULL,
     quantity_before INT UNSIGNED NOT NULL,
     quantity_after INT UNSIGNED NOT NULL,

@@ -286,7 +286,7 @@ final class CheckoutController extends Controller
         if ($subtotal > PHP_INT_MAX - $shippingFee) {
             $errors[] = 'Tổng tiền sau phí giao hàng vượt quá giới hạn.';
         } elseif ($errors === []) {
-            $total = $subtotal + $shippingFee - $discount;
+            $total = max(0, $subtotal + $shippingFee - $discount);
         }
 
         return [

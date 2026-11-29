@@ -4,5 +4,6 @@
 /storage/cache/*
 /public/uploads/*
 !/public/uploads/.gitkeep
+/public/webhook/
 !.gitkeep
 /database/backups/*.sql

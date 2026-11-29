@@ -191,7 +191,7 @@ final class Order
                 throw new DomainException('Phí giao hàng hoặc tổng giá trị đơn hàng không hợp lệ.');
             }
 
-            $total = $subtotal + $shippingFee - $discount;
+            $total = max(0, $subtotal + $shippingFee - $discount);
             if ($paymentMethod === 'sepay' && $total < 1) {
                 throw new DomainException('Tổng tiền sau giảm giá phải lớn hơn 0 để thanh toán qua SePay.');
             }

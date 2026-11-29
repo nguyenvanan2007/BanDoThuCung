@@ -31,6 +31,56 @@
     </section>
 <?php endif; ?>
 
+<?php if ($canConfirmReceipt): ?>
+    <section class="order-delivered-panel">
+        <form method="post" action="/orders/<?= e($order['id']) ?>/confirm-receipt">
+            <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+            <label>
+                <input name="confirm_receipt" type="checkbox" value="1" required>
+                Tôi xác nhận đã nhận đủ hàng và đồng ý hoàn tất đơn hàng
+            </label>
+            <button class="button" type="submit">Xác nhận đã nhận hàng</button>
+        </form>
+        <p>Đơn chỉ được hoàn tất và tính vào doanh thu sau khi bạn xác nhận nhận hàng.</p>
+    </section>
+<?php endif; ?>
+
+<?php if ($canRequestReturn): ?>
+    <section class="order-return-panel">
+        <h2>Yêu cầu đổi/trả hàng</h2>
+        <form method="post" action="/orders/<?= e($order['id']) ?>/return" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+            <label for="return-reason">Lý do đổi/trả</label>
+            <textarea id="return-reason" name="reason" rows="4" minlength="3" maxlength="500" required></textarea>
+            <label for="return-image">Ảnh minh chứng (JPG, PNG hoặc WebP, tối đa 5 MB)</label>
+            <input id="return-image" name="return_image" type="file"
+                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+            <button class="button danger-button" type="submit">Gửi yêu cầu đổi/trả</button>
+        </form>
+    </section>
+<?php endif; ?>
+
+<?php if ($returnRequest !== null): ?>
+    <section class="return-request-card">
+        <h2>Yêu cầu đổi/trả của bạn</h2>
+        <p class="return-request-meta">
+            Trạng thái: <strong><?= e(return_request_status_label((string) $returnRequest['status'])) ?></strong>
+            · Gửi lúc <?= e($returnRequest['created_at']) ?>
+        </p>
+        <p><?= e($returnRequest['reason']) ?></p>
+        <?php if ($returnRequest['image_path'] !== ''): ?>
+            <img class="return-request-image" src="<?= e($returnRequest['image_path']) ?>"
+                 alt="Ảnh minh chứng yêu cầu đổi/trả" loading="lazy" decoding="async">
+        <?php endif; ?>
+        <?php if ($returnRequest['status'] === 'rejected' && $returnRequest['rejection_reason'] !== null): ?>
+            <p><strong>Lý do từ chối:</strong> <?= e($returnRequest['rejection_reason']) ?></p>
+        <?php endif; ?>
+        <?php if ($returnRequest['received_note'] !== null && $returnRequest['received_note'] !== ''): ?>
+            <p><strong>Ghi chú nhận hàng trả:</strong> <?= e($returnRequest['received_note']) ?></p>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
+
 <section class="order-detail-page">
     <div class="order-detail-card">
         <h2>Sản phẩm</h2>

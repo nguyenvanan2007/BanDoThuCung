@@ -1,7 +1,7 @@
 <section class="page-heading">
     <p class="eyebrow"><a href="/admin">Quản trị</a> / Đơn hàng</p>
     <h1>Quản lý đơn hàng</h1>
-    <p class="page-description">Theo dõi đơn COD và cập nhật trạng thái theo từng bước.</p>
+    <p class="page-description">Theo dõi đơn hàng và xử lý yêu cầu đổi/trả; chỉ khách hàng xác nhận nhận hàng mới hoàn tất đơn.</p>
 </section>
 
 <section class="admin-content-card">
@@ -20,6 +20,7 @@
                         <th>Ngày đặt</th>
                         <th>Sản phẩm</th>
                         <th>Trạng thái</th>
+                        <th>Đổi/trả</th>
                         <th>Thanh toán</th>
                         <th>Tổng tiền</th>
                         <th></th>
@@ -33,6 +34,11 @@
                             <td><?= e(date('d/m/Y H:i', strtotime((string) $order['created_at']))) ?></td>
                             <td><?= e($order['item_count']) ?></td>
                             <td><?= e(order_status_label((string) $order['status'])) ?></td>
+                            <td>
+                                <?php if ((int) ($order['pending_return_count'] ?? 0) > 0): ?>
+                                    <span class="status-badge status-pending">Có yêu cầu chờ duyệt</span>
+                                <?php endif; ?>
+                            </td>
                             <td><?= e(payment_method_label((string) $order['payment_method'])) ?><br>
                                 <?= e(payment_status_label((string) $order['payment_status'])) ?></td>
                             <td><?= e(format_vnd((int) $order['total_vnd'])) ?></td>

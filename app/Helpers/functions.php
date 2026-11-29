@@ -43,7 +43,10 @@ function order_status_label(string $status): string
         'pending' => 'Chờ xác nhận',
         'confirmed' => 'Đã xác nhận',
         'shipping' => 'Đang giao',
+        'delivered' => 'Đã giao thành công',
         'completed' => 'Hoàn thành',
+        'returning' => 'Đang trả hàng',
+        'returned' => 'Đã nhận hàng trả',
         'cancelled' => 'Đã hủy',
         default => 'Không xác định',
     };
@@ -72,10 +75,31 @@ function payment_method_label(string $method): string
     };
 }
 
+function return_request_status_label(string $status): string
+{
+    return match ($status) {
+        'pending' => 'Chờ quản trị duyệt',
+        'approved' => 'Đã duyệt, chờ gửi hàng trả',
+        'rejected' => 'Đã từ chối',
+        'received' => 'Đã nhận hàng trả',
+        default => 'Không xác định',
+    };
+}
+
 function safe_product_image_path(mixed $path): ?string
 {
     if (!is_string($path)
         || preg_match('~\A/assets/images/products/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)\z~i', $path) !== 1) {
+        return null;
+    }
+
+    return $path;
+}
+
+function safe_return_image_path(mixed $path): ?string
+{
+    if (!is_string($path)
+        || preg_match('~\A/assets/images/returns/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)\z~i', $path) !== 1) {
         return null;
     }
 

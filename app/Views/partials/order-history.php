@@ -18,6 +18,14 @@
                                 Trạng thái hiện tại được ghi nhận
                             <?php elseif ($entry['status'] === 'pending'): ?>
                                 Đơn hàng được tạo
+                            <?php elseif ($entry['status'] === 'delivered'): ?>
+                                Đơn hàng đã giao thành công
+                            <?php elseif ($entry['status'] === 'completed'): ?>
+                                Khách hàng đã xác nhận nhận hàng
+                            <?php elseif ($entry['status'] === 'returning'): ?>
+                                Yêu cầu đổi/trả đã được duyệt
+                            <?php elseif ($entry['status'] === 'returned'): ?>
+                                Quản trị đã xác nhận nhận hàng trả
                             <?php else: ?>
                                 Cập nhật bởi <?= e($entry['changed_by_name']) ?>
                             <?php endif; ?>

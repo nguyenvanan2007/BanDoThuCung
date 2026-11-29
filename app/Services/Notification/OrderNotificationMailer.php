@@ -55,6 +55,36 @@ final class OrderNotificationMailer
         );
     }
 
+    public function sendReturnRequestNotice(array $order): void
+    {
+        $this->send(
+            $order,
+            'Yêu cầu đổi/trả đơn hàng ' . (string) $order['order_number'],
+            'TPet đã nhận yêu cầu đổi/trả hàng kèm ảnh và lý do từ bạn. Chúng tôi sẽ sớm xem xét.'
+        );
+    }
+
+    public function sendReturnDecision(array $order, bool $approved, string $reason = ''): void
+    {
+        $this->send(
+            $order,
+            'Kết quả yêu cầu đổi/trả đơn hàng ' . (string) $order['order_number'],
+            $approved
+                ? 'Quản trị đã duyệt yêu cầu đổi/trả hàng của bạn. Vui lòng gửi hàng trả cho TPet.'
+                : 'Quản trị đã từ chối yêu cầu đổi/trả hàng.'
+                    . ($reason !== '' ? ' Lý do: ' . $reason : '')
+        );
+    }
+
+    public function sendReturnReceivedNotice(array $order): void
+    {
+        $this->send(
+            $order,
+            'Đã nhận hàng trả đơn hàng ' . (string) $order['order_number'],
+            'TPet đã xác nhận nhận được hàng trả từ bạn. Chúng tôi sẽ tiếp tục xử lý theo yêu cầu đã duyệt.'
+        );
+    }
+
     private function send(array $order, string $subject, string $message): void
     {
         $recipient = $order['customer_email'] ?? null;

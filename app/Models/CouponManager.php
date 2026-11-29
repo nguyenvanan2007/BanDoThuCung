@@ -131,12 +131,16 @@ final class CouponManager
     public static function discountFor(array $coupon, int $subtotal): int
     {
         $value = (int) $coupon['discount_value'];
-        if ($coupon['discount_type'] === 'percent') {
-            $discount = intdiv($subtotal, 100) * $value + intdiv(($subtotal % 100) * $value, 100);
-        } else {
-            $discount = $value;
+        if ($value < 1 || $subtotal < 1) {
+            return 0;
+        }
+        if ($coupon['discount_type'] !== 'percent') {
+            return $value;
+        }
+        if ($value > intdiv(PHP_INT_MAX, $subtotal)) {
+            return PHP_INT_MAX;
         }
 
-        return min($discount, $subtotal);
+        return intdiv($subtotal * $value, 100);
     }
 }

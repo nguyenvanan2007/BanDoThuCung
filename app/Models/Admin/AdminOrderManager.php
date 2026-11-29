@@ -15,9 +15,28 @@ final class AdminOrderManager
     private const STATUS_TRANSITIONS = [
         'pending' => ['confirmed', 'cancelled'],
         'confirmed' => ['shipping', 'cancelled'],
-        'shipping' => ['completed'],
+        'shipping' => ['delivered'],
+        'delivered' => ['completed', 'returning'],
+        'returning' => ['returned'],
         'completed' => [],
+        'returned' => [],
         'cancelled' => [],
+    ];
+
+    private const ADMIN_STATUS_TRANSITIONS = [
+        'pending' => ['confirmed', 'cancelled'],
+        'confirmed' => ['shipping', 'cancelled'],
+        'shipping' => ['delivered'],
+        'delivered' => [],
+        'returning' => [],
+        'completed' => [],
+        'returned' => [],
+        'cancelled' => [],
+    ];
+
+    private const CUSTOMER_STATUS_TRANSITIONS = [
+        'pending' => ['cancelled'],
+        'delivered' => ['completed'],
     ];
 
     public function __construct(private readonly PDO $connection)
@@ -31,6 +50,7 @@ final class AdminOrderManager
         return [
             'orderCount' => $orderCount,
             'pendingCount' => $this->pendingConfirmationCount(),
+            'pendingReturnCount' => $this->pendingReturnCount(),
         ];
     }
 
@@ -41,12 +61,21 @@ final class AdminOrderManager
         )->fetchColumn();
     }
 
+    public function pendingReturnCount(): int
+    {
+        return (int) $this->connection->query(
+            "SELECT COUNT(*) FROM order_return_requests WHERE status = 'pending'"
+        )->fetchColumn();
+    }
+
     public function findAll(): array
     {
         $statement = $this->connection->query(
             'SELECT o.id, o.order_number, o.recipient_name, o.total_vnd, o.status, o.created_at,'
             . ' o.payment_method, o.payment_status, o.discount_vnd, u.name AS customer_name,'
-            . ' (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count'
+            . ' (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count,'
+            . " (SELECT COUNT(*) FROM order_return_requests r WHERE r.order_id = o.id AND r.status = 'pending')"
+            . ' AS pending_return_count'
             . ' FROM orders o INNER JOIN users u ON u.id = o.user_id'
             . ' ORDER BY o.created_at DESC, o.id DESC'
         );
@@ -100,13 +129,42 @@ final class AdminOrderManager
         );
         $refund->execute(['order_id' => $id]);
         $order['refund'] = $refund->fetch() ?: null;
+        $order['returnRequest'] = $this->findLatestReturnRequest($id);
 
         return $order;
     }
 
-    public function allowedTransitions(string $status): array
+    public function findLatestReturnRequest(string $orderId): ?array
     {
-        return self::STATUS_TRANSITIONS[$status] ?? [];
+        $statement = $this->connection->prepare(
+            'SELECT r.id, r.order_id, r.reason, r.image_path, r.status, r.rejection_reason,'
+            . ' r.created_at, r.reviewed_at, r.received_at, r.received_note,'
+            . ' requester.name AS requested_by_name, reviewer.name AS reviewed_by_name,'
+            . ' receiver.name AS received_by_name'
+            . ' FROM order_return_requests r'
+            . ' LEFT JOIN users requester ON requester.id = r.requested_by_user_id'
+            . ' LEFT JOIN users reviewer ON reviewer.id = r.reviewed_by_user_id'
+            . ' LEFT JOIN users receiver ON receiver.id = r.received_by_user_id'
+            . ' WHERE r.order_id = :order_id ORDER BY r.id DESC LIMIT 1'
+        );
+        $statement->execute(['order_id' => $orderId]);
+        $request = $statement->fetch();
+        if (!is_array($request)) {
+            return null;
+        }
+        $request['image_path'] = safe_return_image_path($request['image_path'] ?? null) ?? '';
+
+        return $request;
+    }
+
+    public function allowedAdminTransitions(string $status): array
+    {
+        return self::ADMIN_STATUS_TRANSITIONS[$status] ?? [];
+    }
+
+    public function allowedCustomerTransitions(string $status): array
+    {
+        return self::CUSTOMER_STATUS_TRANSITIONS[$status] ?? [];
     }
 
     public function cancelForCustomer(string $orderId, string $customerUserId): bool
@@ -114,15 +172,204 @@ final class AdminOrderManager
         return $this->updateStatus($orderId, 'cancelled', $customerUserId, $customerUserId);
     }
 
+    public function customerConfirmReceipt(string $orderId, string $customerUserId): bool
+    {
+        return $this->updateStatus($orderId, 'completed', $customerUserId, $customerUserId);
+    }
+
+    public function createReturnRequest(
+        string $orderId,
+        string $customerUserId,
+        string $reason,
+        string $imagePath
+    ): bool {
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
+            throw new DomainException('Lý do đổi/trả hàng cần có từ 3 đến 500 ký tự.');
+        }
+        if (safe_return_image_path($imagePath) === null) {
+            throw new DomainException('Ảnh minh chứng không hợp lệ.');
+        }
+
+        $this->connection->beginTransaction();
+        try {
+            $lockClause = $this->lockClause();
+            $orderStatement = $this->connection->prepare(
+                'SELECT status, user_id FROM orders WHERE id = :id' . $lockClause
+            );
+            $orderStatement->execute(['id' => $orderId]);
+            $order = $orderStatement->fetch();
+            if (!is_array($order) || (string) $order['user_id'] !== $customerUserId) {
+                throw new DomainException('Không tìm thấy đơn hàng.');
+            }
+            if ($order['status'] !== 'delivered') {
+                throw new DomainException('Chỉ có thể gửi yêu cầu đổi/trả khi đơn đã giao thành công.');
+            }
+
+            $pendingStatement = $this->connection->prepare(
+                "SELECT id FROM order_return_requests WHERE order_id = :order_id AND status = 'pending'"
+                . ' LIMIT 1' . $lockClause
+            );
+            $pendingStatement->execute(['order_id' => $orderId]);
+            if ($pendingStatement->fetchColumn() !== false) {
+                throw new DomainException('Đơn hàng đã có yêu cầu đổi/trả đang chờ quản trị duyệt.');
+            }
+
+            $insert = $this->connection->prepare(
+                'INSERT INTO order_return_requests'
+                . ' (order_id, requested_by_user_id, reason, image_path, status)'
+                . " VALUES (:order_id, :user_id, :reason, :image_path, 'pending')"
+            );
+            $insert->execute([
+                'order_id' => $orderId,
+                'user_id' => $customerUserId,
+                'reason' => $reason,
+                'image_path' => $imagePath,
+            ]);
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function approveReturnRequest(string $orderId, string $adminUserId): bool
+    {
+        $this->connection->beginTransaction();
+        try {
+            $lockClause = $this->lockClause();
+            $orderStatement = $this->connection->prepare(
+                'SELECT status FROM orders WHERE id = :id' . $lockClause
+            );
+            $orderStatement->execute(['id' => $orderId]);
+            $order = $orderStatement->fetch();
+            if (!is_array($order)) {
+                throw new DomainException('Không tìm thấy đơn hàng.');
+            }
+            if ($order['status'] !== 'delivered') {
+                throw new DomainException('Chỉ có thể duyệt yêu cầu khi đơn đang ở trạng thái đã giao.');
+            }
+
+            $requestStatement = $this->connection->prepare(
+                'SELECT id, status FROM order_return_requests WHERE order_id = :order_id'
+                . ' ORDER BY id DESC LIMIT 1' . $lockClause
+            );
+            $requestStatement->execute(['order_id' => $orderId]);
+            $request = $requestStatement->fetch();
+            if (!is_array($request) || $request['status'] !== 'pending') {
+                throw new DomainException('Không tìm thấy yêu cầu đổi/trả đang chờ duyệt.');
+            }
+
+            $updateRequest = $this->connection->prepare(
+                "UPDATE order_return_requests SET status = 'approved', reviewed_by_user_id = :user_id,"
+                . ' reviewed_at = NOW() WHERE id = :id'
+            );
+            $updateRequest->execute(['user_id' => $adminUserId, 'id' => (string) $request['id']]);
+            $this->setOrderStatus($orderId, 'returning', $adminUserId);
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function rejectReturnRequest(string $orderId, string $adminUserId, string $reason): bool
+    {
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
+            throw new DomainException('Lý do từ chối cần có từ 3 đến 500 ký tự.');
+        }
+
+        $this->connection->beginTransaction();
+        try {
+            $lockClause = $this->lockClause();
+            $requestStatement = $this->connection->prepare(
+                'SELECT id, status FROM order_return_requests WHERE order_id = :order_id'
+                . ' ORDER BY id DESC LIMIT 1' . $lockClause
+            );
+            $requestStatement->execute(['order_id' => $orderId]);
+            $request = $requestStatement->fetch();
+            if (!is_array($request) || $request['status'] !== 'pending') {
+                throw new DomainException('Không tìm thấy yêu cầu đổi/trả đang chờ duyệt.');
+            }
+
+            $update = $this->connection->prepare(
+                "UPDATE order_return_requests SET status = 'rejected', rejection_reason = :reason,"
+                . ' reviewed_by_user_id = :user_id, reviewed_at = NOW() WHERE id = :id'
+            );
+            $update->execute([
+                'reason' => $reason,
+                'user_id' => $adminUserId,
+                'id' => (string) $request['id'],
+            ]);
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function confirmReturnReceived(string $orderId, string $adminUserId, string $note): bool
+    {
+        if (mb_strlen($note) > 500) {
+            throw new DomainException('Ghi chú nhận hàng trả không được vượt quá 500 ký tự.');
+        }
+
+        $this->connection->beginTransaction();
+        try {
+            $lockClause = $this->lockClause();
+            $orderStatement = $this->connection->prepare(
+                'SELECT status FROM orders WHERE id = :id' . $lockClause
+            );
+            $orderStatement->execute(['id' => $orderId]);
+            $order = $orderStatement->fetch();
+            if (!is_array($order)) {
+                throw new DomainException('Không tìm thấy đơn hàng.');
+            }
+            if ($order['status'] !== 'returning') {
+                throw new DomainException('Đơn hàng không ở trạng thái đang trả hàng.');
+            }
+
+            $requestStatement = $this->connection->prepare(
+                'SELECT id, status FROM order_return_requests WHERE order_id = :order_id'
+                . ' ORDER BY id DESC LIMIT 1' . $lockClause
+            );
+            $requestStatement->execute(['order_id' => $orderId]);
+            $request = $requestStatement->fetch();
+            if (!is_array($request) || $request['status'] !== 'approved') {
+                throw new DomainException('Yêu cầu đổi/trả chưa được quản trị duyệt.');
+            }
+
+            $this->restoreOrderStock($orderId, $adminUserId, 'return', 'Khách trả hàng');
+            $updateRequest = $this->connection->prepare(
+                "UPDATE order_return_requests SET status = 'received', received_by_user_id = :user_id,"
+                . ' received_at = NOW(), received_note = :note WHERE id = :id'
+            );
+            $updateRequest->execute([
+                'user_id' => $adminUserId,
+                'note' => $note,
+                'id' => (string) $request['id'],
+            ]);
+            $this->setOrderStatus($orderId, 'returned', $adminUserId);
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+    }
+
     public function recordCodPayment(string $orderId): void
     {
         $this->connection->beginTransaction();
         try {
-            $lockClause = $this->connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
-                ? ' FOR UPDATE'
-                : '';
             $statement = $this->connection->prepare(
-                'SELECT payment_method, payment_status, status FROM orders WHERE id = :id' . $lockClause
+                'SELECT payment_method, payment_status, status FROM orders WHERE id = :id' . $this->lockClause()
             );
             $statement->execute(['id' => $orderId]);
             $order = $statement->fetch();
@@ -130,8 +377,8 @@ final class AdminOrderManager
                 throw new DomainException('Không tìm thấy đơn hàng.');
             }
             if ($order['payment_method'] !== 'cod' || $order['payment_status'] !== 'unpaid'
-                || !in_array($order['status'], ['shipping', 'completed'], true)) {
-                throw new DomainException('Chỉ ghi nhận COD đã thu khi đơn đang giao hoặc đã hoàn thành.');
+                || !in_array($order['status'], ['shipping', 'delivered', 'completed'], true)) {
+                throw new DomainException('Chỉ ghi nhận COD đã thu khi đơn đang giao, đã giao hoặc đã hoàn thành.');
             }
 
             $update = $this->connection->prepare(
@@ -140,9 +387,7 @@ final class AdminOrderManager
             $update->execute(['payment_status' => 'paid', 'id' => $orderId]);
             $this->connection->commit();
         } catch (Throwable $exception) {
-            if ($this->connection->inTransaction()) {
-                $this->connection->rollBack();
-            }
+            $this->rollBack();
             throw $exception;
         }
     }
@@ -155,11 +400,8 @@ final class AdminOrderManager
 
         $this->connection->beginTransaction();
         try {
-            $lockClause = $this->connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
-                ? ' FOR UPDATE'
-                : '';
             $statement = $this->connection->prepare(
-                'SELECT total_vnd, payment_status FROM orders WHERE id = :id' . $lockClause
+                'SELECT total_vnd, payment_status FROM orders WHERE id = :id' . $this->lockClause()
             );
             $statement->execute(['id' => $orderId]);
             $order = $statement->fetch();
@@ -193,9 +435,7 @@ final class AdminOrderManager
             $update->execute(['status' => 'refunded', 'id' => $orderId]);
             $this->connection->commit();
         } catch (Throwable $exception) {
-            if ($this->connection->inTransaction()) {
-                $this->connection->rollBack();
-            }
+            $this->rollBack();
             throw $exception;
         }
     }
@@ -205,20 +445,20 @@ final class AdminOrderManager
         string $nextStatus,
         string $changedByUserId,
         ?string $customerUserId = null
-    ): bool
-    {
-        if (!in_array($nextStatus, ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'], true)) {
+    ): bool {
+        if (!in_array($nextStatus, array_keys(self::STATUS_TRANSITIONS), true)) {
             throw new DomainException('Trạng thái đơn hàng không hợp lệ.');
+        }
+        if ($customerUserId === null && $nextStatus === 'completed') {
+            throw new DomainException('Chỉ khách hàng xác nhận nhận hàng mới được hoàn tất đơn.');
         }
 
         $this->connection->beginTransaction();
 
         try {
-            $lockClause = $this->connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
-                ? ' FOR UPDATE'
-                : '';
             $currentStatement = $this->connection->prepare(
-                'SELECT status, payment_method, payment_status, user_id FROM orders WHERE id = :id' . $lockClause
+                'SELECT status, payment_method, payment_status, user_id FROM orders WHERE id = :id'
+                . $this->lockClause()
             );
             $currentStatement->execute(['id' => $orderId]);
             $currentOrder = $currentStatement->fetch();
@@ -233,13 +473,27 @@ final class AdminOrderManager
             $currentPaymentMethod = (string) $currentOrder['payment_method'];
             $currentPaymentStatus = (string) $currentOrder['payment_status'];
 
+            if ($nextStatus === 'completed' && $customerUserId !== null) {
+                $pendingReturnStatement = $this->connection->prepare(
+                    "SELECT id FROM order_return_requests WHERE order_id = :order_id AND status = 'pending'"
+                    . ' LIMIT 1' . $this->lockClause()
+                );
+                $pendingReturnStatement->execute(['order_id' => $orderId]);
+                if ($pendingReturnStatement->fetchColumn() !== false) {
+                    throw new DomainException('Yêu cầu đổi/trả đang chờ duyệt; vui lòng đợi quản trị phản hồi.');
+                }
+            }
+
             if ($currentStatus === $nextStatus) {
                 $this->connection->commit();
                 return false;
             }
 
-            if ($customerUserId !== null && $currentStatus !== 'pending') {
-                throw new DomainException('Chỉ có thể hủy đơn khi đơn hàng còn chờ xác nhận.');
+            $transitions = $customerUserId !== null
+                ? self::CUSTOMER_STATUS_TRANSITIONS[$currentStatus] ?? []
+                : self::ADMIN_STATUS_TRANSITIONS[$currentStatus] ?? [];
+            if (!in_array($nextStatus, $transitions, true)) {
+                throw new DomainException('Không thể chuyển đơn hàng sang trạng thái đã chọn.');
             }
             if ($nextStatus === 'cancelled' && $currentPaymentStatus === 'paid') {
                 throw new DomainException('Đơn đã thanh toán; cần hoàn tiền trước khi hủy đơn.');
@@ -252,112 +506,138 @@ final class AdminOrderManager
                 throw new DomainException('Không thể tiếp tục xử lý đơn đã hoàn tiền.');
             }
 
-            if (!in_array($nextStatus, self::STATUS_TRANSITIONS[$currentStatus] ?? [], true)) {
-                throw new DomainException('Không thể chuyển đơn hàng sang trạng thái đã chọn.');
-            }
-
             if ($nextStatus === 'cancelled') {
-                $items = $this->connection->prepare(
-                    'SELECT product_id, product_variant_id, quantity FROM order_items WHERE order_id = :order_id'
-                );
-                $items->execute(['order_id' => $orderId]);
-                $restoreStock = $this->connection->prepare(
-                    'UPDATE products SET stock_quantity = stock_quantity + :quantity WHERE id = :id'
-                );
-                $restoreVariantStock = $this->connection->prepare(
-                    'UPDATE product_variants SET stock_quantity = stock_quantity + :quantity'
-                    . ' WHERE id = :id AND product_id = :product_id'
-                );
-                $lockProductStock = $this->connection->prepare(
-                    'SELECT stock_quantity FROM products WHERE id = :id' . $lockClause
-                );
-                $lockVariantStock = $this->connection->prepare(
-                    'SELECT stock_quantity FROM product_variants'
-                    . ' WHERE id = :id AND product_id = :product_id' . $lockClause
-                );
-
-                foreach ($items->fetchAll() as $item) {
-                    $productId = (string) $item['product_id'];
-                    $quantity = (int) $item['quantity'];
-                    $lockProductStock->execute(['id' => $productId]);
-                    $productStock = $lockProductStock->fetchColumn();
-                    if ($productStock === false || (int) $productStock + $quantity > 1000000000) {
-                        throw new DomainException('Không thể hoàn lại tồn kho cho đơn hàng này.');
-                    }
-                    $restoreStock->execute([
-                        'quantity' => $quantity,
-                        'id' => $productId,
-                    ]);
-                    if ($restoreStock->rowCount() !== 1) {
-                        throw new DomainException('Không thể hoàn lại tồn kho cho đơn hàng này.');
-                    }
-                    $variantId = null;
-                    $before = (int) $productStock;
-                    if ($item['product_variant_id'] !== null) {
-                        $variantId = (string) $item['product_variant_id'];
-                        $lockVariantStock->execute(['id' => $variantId, 'product_id' => $productId]);
-                        $variantStock = $lockVariantStock->fetchColumn();
-                        if ($variantStock === false) {
-                            $variantId = null;
-                        } else {
-                            if ((int) $variantStock + $quantity > 1000000000) {
-                                throw new DomainException('Không thể hoàn lại tồn kho biến thể cho đơn hàng này.');
-                            }
-                            $before = (int) $variantStock;
-                        }
-                    }
-                    if ($variantId !== null) {
-                        $restoreVariantStock->execute([
-                            'quantity' => $quantity,
-                            'id' => $variantId,
-                            'product_id' => $productId,
-                        ]);
-                        if ($restoreVariantStock->rowCount() !== 1) {
-                            throw new DomainException('Không thể hoàn lại tồn kho biến thể cho đơn hàng này.');
-                        }
-                    }
-                    InventoryMovement::record(
-                        $this->connection,
-                        $productId,
-                        $variantId,
-                        $orderId,
-                        $changedByUserId,
-                        'cancellation',
-                        $before,
-                        $before + $quantity,
-                        'Hủy đơn hàng'
-                    );
-                }
-                CouponManager::releaseForOrder($this->connection, $orderId);
+                $this->restoreOrderStock($orderId, $changedByUserId, 'cancellation', 'Hủy đơn hàng');
             }
 
-            $update = $this->connection->prepare(
-                'UPDATE orders SET status = :status, payment_status = CASE'
-                . " WHEN :next_status = 'cancelled' AND payment_status IN ('unpaid', 'pending')"
-                . " THEN 'cancelled' ELSE payment_status END WHERE id = :id"
-            );
-            $update->execute([
-                'status' => $nextStatus,
-                'next_status' => $nextStatus,
-                'id' => $orderId,
-            ]);
-            $history = $this->connection->prepare(
-                'INSERT INTO order_status_history (order_id, status, changed_by_user_id)'
-                . ' VALUES (:order_id, :status, :changed_by_user_id)'
-            );
-            $history->execute([
-                'order_id' => $orderId,
-                'status' => $nextStatus,
-                'changed_by_user_id' => $changedByUserId,
-            ]);
+            $this->setOrderStatus($orderId, $nextStatus, $changedByUserId);
             $this->connection->commit();
+
             return true;
         } catch (Throwable $exception) {
-            if ($this->connection->inTransaction()) {
-                $this->connection->rollBack();
-            }
-
+            $this->rollBack();
             throw $exception;
+        }
+    }
+
+    private function setOrderStatus(string $orderId, string $nextStatus, string $changedByUserId): void
+    {
+        $update = $this->connection->prepare(
+            'UPDATE orders SET status = :status,'
+            . " completed_at = CASE WHEN :completed_status = 'completed' THEN NOW() ELSE completed_at END,"
+            . ' payment_status = CASE'
+            . " WHEN :cancel_status = 'cancelled' AND payment_status IN ('unpaid', 'pending')"
+            . " THEN 'cancelled' ELSE payment_status END WHERE id = :id"
+        );
+        $update->execute([
+            'status' => $nextStatus,
+            'completed_status' => $nextStatus,
+            'cancel_status' => $nextStatus,
+            'id' => $orderId,
+        ]);
+        $history = $this->connection->prepare(
+            'INSERT INTO order_status_history (order_id, status, changed_by_user_id)'
+            . ' VALUES (:order_id, :status, :changed_by_user_id)'
+        );
+        $history->execute([
+            'order_id' => $orderId,
+            'status' => $nextStatus,
+            'changed_by_user_id' => $changedByUserId,
+        ]);
+    }
+
+    private function restoreOrderStock(
+        string $orderId,
+        string $changedByUserId,
+        string $movementType,
+        string $reason
+    ): void {
+        $lockClause = $this->lockClause();
+        $items = $this->connection->prepare(
+            'SELECT product_id, product_variant_id, quantity FROM order_items WHERE order_id = :order_id'
+        );
+        $items->execute(['order_id' => $orderId]);
+        $restoreStock = $this->connection->prepare(
+            'UPDATE products SET stock_quantity = stock_quantity + :quantity WHERE id = :id'
+        );
+        $restoreVariantStock = $this->connection->prepare(
+            'UPDATE product_variants SET stock_quantity = stock_quantity + :quantity'
+            . ' WHERE id = :id AND product_id = :product_id'
+        );
+        $lockProductStock = $this->connection->prepare(
+            'SELECT stock_quantity FROM products WHERE id = :id' . $lockClause
+        );
+        $lockVariantStock = $this->connection->prepare(
+            'SELECT stock_quantity FROM product_variants'
+            . ' WHERE id = :id AND product_id = :product_id' . $lockClause
+        );
+
+        foreach ($items->fetchAll() as $item) {
+            $productId = (string) $item['product_id'];
+            $quantity = (int) $item['quantity'];
+            $lockProductStock->execute(['id' => $productId]);
+            $productStock = $lockProductStock->fetchColumn();
+            if ($productStock === false || (int) $productStock + $quantity > 1000000000) {
+                throw new DomainException('Không thể hoàn lại tồn kho cho đơn hàng này.');
+            }
+            $restoreStock->execute([
+                'quantity' => $quantity,
+                'id' => $productId,
+            ]);
+            if ($restoreStock->rowCount() !== 1) {
+                throw new DomainException('Không thể hoàn lại tồn kho cho đơn hàng này.');
+            }
+            $variantId = null;
+            $before = (int) $productStock;
+            if ($item['product_variant_id'] !== null) {
+                $variantId = (string) $item['product_variant_id'];
+                $lockVariantStock->execute(['id' => $variantId, 'product_id' => $productId]);
+                $variantStock = $lockVariantStock->fetchColumn();
+                if ($variantStock === false) {
+                    $variantId = null;
+                } else {
+                    if ((int) $variantStock + $quantity > 1000000000) {
+                        throw new DomainException('Không thể hoàn lại tồn kho biến thể cho đơn hàng này.');
+                    }
+                    $before = (int) $variantStock;
+                }
+            }
+            if ($variantId !== null) {
+                $restoreVariantStock->execute([
+                    'quantity' => $quantity,
+                    'id' => $variantId,
+                    'product_id' => $productId,
+                ]);
+                if ($restoreVariantStock->rowCount() !== 1) {
+                    throw new DomainException('Không thể hoàn lại tồn kho biến thể cho đơn hàng này.');
+                }
+            }
+            InventoryMovement::record(
+                $this->connection,
+                $productId,
+                $variantId,
+                $orderId,
+                $changedByUserId,
+                $movementType,
+                $before,
+                $before + $quantity,
+                $reason
+            );
+        }
+        CouponManager::releaseForOrder($this->connection, $orderId);
+    }
+
+    private function lockClause(): string
+    {
+        return $this->connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+            ? ' FOR UPDATE'
+            : '';
+    }
+
+    private function rollBack(): void
+    {
+        if ($this->connection->inTransaction()) {
+            $this->connection->rollBack();
         }
     }
 }

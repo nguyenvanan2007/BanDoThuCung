@@ -405,8 +405,21 @@ final class AdminController extends Controller
         }
 
         $nextStatus = $this->postText('status');
+        if ($nextStatus === 'completed') {
+            $this->flashError('Quản trị không thể hoàn tất đơn hàng; chỉ khách hàng xác nhận đã nhận hàng mới hoàn tất đơn.');
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
         $userId = (string) $_SESSION['user']['id'];
         $manager = new AdminOrderManager(Database::connection());
+        $currentOrder = $manager->findById($orderId);
+        if ($currentOrder === null) {
+            $this->flashError('Không tìm thấy đơn hàng.');
+            $this->redirect('/admin/orders');
+        }
+        if (!in_array($nextStatus, $manager->allowedAdminTransitions((string) $currentOrder['status']), true)) {
+            $this->flashError('Không thể chuyển đơn hàng sang trạng thái đã chọn.');
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
         try {
             $changed = $manager->updateStatus($orderId, $nextStatus, $userId);
         } catch (DomainException $exception) {
@@ -511,6 +524,129 @@ final class AdminController extends Controller
             $this->flashError('Đã ghi nhận hoàn tiền nhưng email thông báo chưa gửi được.');
         }
         $this->redirect('/admin/orders/' . rawurlencode($orderId));
+    }
+
+    public function approveReturnRequest(string $orderId): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->showForbidden();
+            return;
+        }
+
+        $manager = new AdminOrderManager(Database::connection());
+        try {
+            $changed = $manager->approveReturnRequest($orderId, (string) $_SESSION['user']['id']);
+        } catch (DomainException $exception) {
+            $this->flashError($exception->getMessage());
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+
+        if (!$changed) {
+            $this->flashSuccess('Yêu cầu đổi/trả đã được xử lý trước đó.');
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+        $this->notifyReturnUpdate($manager, $orderId, 'approved');
+        $this->redirect('/admin/orders/' . rawurlencode($orderId));
+    }
+
+    public function rejectReturnRequest(string $orderId): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->showForbidden();
+            return;
+        }
+
+        $reason = $this->postText('reason');
+        $manager = new AdminOrderManager(Database::connection());
+        try {
+            $changed = $manager->rejectReturnRequest(
+                $orderId,
+                (string) $_SESSION['user']['id'],
+                $reason
+            );
+        } catch (DomainException $exception) {
+            $this->flashError($exception->getMessage());
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+
+        if (!$changed) {
+            $this->flashSuccess('Yêu cầu đổi/trả đã được xử lý trước đó.');
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+        $this->notifyReturnUpdate($manager, $orderId, 'rejected', $reason);
+        $this->redirect('/admin/orders/' . rawurlencode($orderId));
+    }
+
+    public function confirmReturnReceived(string $orderId): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->showForbidden();
+            return;
+        }
+
+        $manager = new AdminOrderManager(Database::connection());
+        try {
+            $changed = $manager->confirmReturnReceived(
+                $orderId,
+                (string) $_SESSION['user']['id'],
+                $this->postText('note')
+            );
+        } catch (DomainException $exception) {
+            $this->flashError($exception->getMessage());
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+
+        if (!$changed) {
+            $this->flashSuccess('Hàng trả đã được xác nhận trước đó.');
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+        $this->notifyReturnUpdate($manager, $orderId, 'received');
+        $this->redirect('/admin/orders/' . rawurlencode($orderId));
+    }
+
+    private function notifyReturnUpdate(
+        AdminOrderManager $manager,
+        string $orderId,
+        string $action,
+        string $reason = ''
+    ): void {
+        $successMessage = match ($action) {
+            'approved' => 'Đã duyệt yêu cầu đổi/trả; đơn chuyển sang trạng thái trả hàng.',
+            'rejected' => 'Đã từ chối yêu cầu đổi/trả và gửi lý do cho khách hàng.',
+            'received' => 'Đã xác nhận nhận hàng trả và hoàn lại tồn kho.',
+            default => 'Đã cập nhật yêu cầu đổi/trả.',
+        };
+
+        try {
+            $order = $manager->findById($orderId);
+            if ($order === null) {
+                throw new RuntimeException('Không thể tải đơn hàng để gửi email thông báo đổi/trả.');
+            }
+            $mailer = new OrderNotificationMailer();
+            match ($action) {
+                'approved' => $mailer->sendReturnDecision($order, true),
+                'rejected' => $mailer->sendReturnDecision($order, false, $reason),
+                'received' => $mailer->sendReturnReceivedNotice($order),
+                default => $mailer->sendStatusUpdate($order),
+            };
+            $this->flashSuccess($successMessage . ' Email thông báo đã được gửi.');
+        } catch (MailException | RuntimeException | PDOException $exception) {
+            error_log(sprintf(
+                'Return request notification failed for order %s (%s).',
+                $orderId,
+                get_class($exception)
+            ));
+            $this->flashError($successMessage . ' Tuy nhiên email thông báo chưa gửi được.');
+        }
     }
 
     public function inventory(): void
@@ -630,7 +766,7 @@ final class AdminController extends Controller
             if (!in_array($type, ['fixed', 'percent'], true)) {
                 $errors[] = 'Chọn kiểu giảm giá hợp lệ.';
             }
-            if ($value === null || $value < 1 || ($type === 'percent' && $value > 100)) {
+            if ($value === null || $value < 1) {
                 $errors[] = 'Giá trị giảm giá không hợp lệ.';
             }
             if ($minimum === null) {
@@ -775,7 +911,7 @@ final class AdminController extends Controller
 
         private function orderTransitions(AdminOrderManager $manager, array $order): array
         {
-            $nextStatuses = $manager->allowedTransitions((string) $order['status']);
+            $nextStatuses = $manager->allowedAdminTransitions((string) $order['status']);
             if ($order['payment_status'] === 'paid') {
                 return array_values(array_filter(
                     $nextStatuses,

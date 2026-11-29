@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="TPet - cửa hàng thức ăn dành cho chó và mèo.">
     <title><?= e($title ?? 'TPet') ?></title>
+    <link rel="stylesheet" href="/assets/css/base.css">
     <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>

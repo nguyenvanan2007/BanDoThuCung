@@ -117,6 +117,7 @@
                                 'adjustment' => 'Điều chỉnh',
                                 'order' => 'Đặt hàng',
                                 'cancellation' => 'Hủy / hoàn kho',
+                                'return' => 'Khách trả hàng / hoàn kho',
                                 default => 'Khác',
                             }) ?></td>
                             <td><?= e($movement['quantity_delta']) ?></td>

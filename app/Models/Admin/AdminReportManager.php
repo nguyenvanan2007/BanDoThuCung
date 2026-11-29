@@ -22,23 +22,27 @@ final class AdminReportManager
     public function dailyRevenue(): array
     {
         return $this->connection->query(
-            'SELECT DATE(created_at) AS period, payment_status, COUNT(*) AS order_count,'
-            . ' SUM(CASE WHEN payment_status = "paid" THEN CAST(total_vnd AS SIGNED)'
-            . ' WHEN payment_status = "refunded" THEN -CAST(total_vnd AS SIGNED) ELSE 0 END) AS total_vnd FROM orders'
-            . ' WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)'
-            . ' GROUP BY DATE(created_at), payment_status ORDER BY period DESC, payment_status'
+            'SELECT DATE(o.completed_at) AS period, o.payment_status, COUNT(*) AS order_count,'
+            . ' SUM(CASE WHEN o.payment_status = "paid" THEN CAST(o.total_vnd AS SIGNED)'
+            . ' WHEN o.payment_status = "refunded" THEN -CAST(o.total_vnd AS SIGNED) ELSE 0 END) AS total_vnd'
+            . ' FROM orders o'
+            . ' WHERE o.status = "completed"'
+            . ' AND o.completed_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)'
+            . ' GROUP BY DATE(o.completed_at), o.payment_status ORDER BY period DESC, o.payment_status'
         )->fetchAll();
     }
 
     public function monthlyRevenue(): array
     {
         return $this->connection->query(
-            'SELECT DATE_FORMAT(created_at, "%Y-%m") AS period, payment_status,'
-            . ' COUNT(*) AS order_count, SUM(CASE WHEN payment_status = "paid" THEN CAST(total_vnd AS SIGNED)'
-            . ' WHEN payment_status = "refunded" THEN -CAST(total_vnd AS SIGNED) ELSE 0 END) AS total_vnd FROM orders'
-            . ' WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)'
-            . ' GROUP BY DATE_FORMAT(created_at, "%Y-%m"), payment_status'
-            . ' ORDER BY period DESC, payment_status'
+            'SELECT DATE_FORMAT(o.completed_at, "%Y-%m") AS period, o.payment_status,'
+            . ' COUNT(*) AS order_count, SUM(CASE WHEN o.payment_status = "paid" THEN CAST(o.total_vnd AS SIGNED)'
+            . ' WHEN o.payment_status = "refunded" THEN -CAST(o.total_vnd AS SIGNED) ELSE 0 END) AS total_vnd'
+            . ' FROM orders o'
+            . ' WHERE o.status = "completed"'
+            . ' AND o.completed_at >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)'
+            . ' GROUP BY DATE_FORMAT(o.completed_at, "%Y-%m"), o.payment_status'
+            . ' ORDER BY period DESC, o.payment_status'
         )->fetchAll();
     }
 
@@ -48,7 +52,7 @@ final class AdminReportManager
             'SELECT oi.product_sku, oi.product_name, SUM(oi.quantity) AS quantity_sold,'
             . ' SUM(oi.subtotal_vnd) AS revenue_vnd FROM order_items oi'
             . ' INNER JOIN orders o ON o.id = oi.order_id'
-            . ' WHERE o.status <> "cancelled" AND o.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)'
+            . ' WHERE o.status = "completed" AND o.completed_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)'
             . ' GROUP BY oi.product_sku, oi.product_name'
             . ' ORDER BY quantity_sold DESC, revenue_vnd DESC LIMIT 20'
         )->fetchAll();
@@ -61,7 +65,7 @@ final class AdminReportManager
             . ' FROM products p LEFT JOIN ('
             . ' SELECT oi.product_id, SUM(oi.quantity) AS quantity_sold'
             . ' FROM order_items oi INNER JOIN orders o ON o.id = oi.order_id'
-            . ' WHERE o.status <> "cancelled" AND o.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)'
+            . ' WHERE o.status = "completed" AND o.completed_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)'
             . ' GROUP BY oi.product_id'
             . ' ) s ON s.product_id = p.id'
             . ' WHERE p.is_demo = 0 AND p.is_active = 1'

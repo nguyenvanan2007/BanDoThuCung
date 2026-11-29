@@ -37,18 +37,27 @@ final class OrderController extends Controller
             return;
         }
 
-        $order = (new Order(Database::connection()))
-            ->findForCustomer((string) $_SESSION['user']['id'], $orderId);
+        $userId = (string) $_SESSION['user']['id'];
+        $orderModel = new Order(Database::connection());
+        $order = $orderModel->findForCustomer($userId, $orderId);
 
         if ($order === null) {
             (new NotFoundController())->show();
             return;
         }
 
+        $returnRequest = (new AdminOrderManager(Database::connection()))
+            ->findLatestReturnRequest($orderId);
+
         $this->render('orders/show', [
             'title' => 'Chi tiết đơn hàng ' . $order['order_number'] . ' | TPet',
             'order' => $order,
             'canCancel' => $order['status'] === 'pending' && $order['payment_status'] !== 'paid',
+            'canConfirmReceipt' => $order['status'] === 'delivered'
+                && ($returnRequest === null || $returnRequest['status'] !== 'pending'),
+            'canRequestReturn' => $order['status'] === 'delivered'
+                && ($returnRequest === null || $returnRequest['status'] !== 'pending'),
+            'returnRequest' => $returnRequest,
         ]);
     }
 
@@ -108,6 +117,208 @@ final class OrderController extends Controller
         }
 
         $this->redirect('/orders/' . rawurlencode($orderId));
+    }
+
+    public function confirmReceipt(string $orderId): void
+    {
+        if (!$this->requireCustomer()) {
+            return;
+        }
+        if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            http_response_code(403);
+            $this->render('cart/error', [
+                'title' => 'Yêu cầu không hợp lệ | TPet',
+                'message' => 'Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.',
+            ]);
+            return;
+        }
+        if (($_POST['confirm_receipt'] ?? null) !== '1') {
+            $this->flashError('Vui lòng xác nhận đã nhận đủ hàng.');
+            $this->redirect('/orders/' . rawurlencode($orderId));
+        }
+
+        $userId = (string) $_SESSION['user']['id'];
+        $orderModel = new Order(Database::connection());
+        if ($orderModel->findForCustomer($userId, $orderId) === null) {
+            (new NotFoundController())->show();
+            return;
+        }
+
+        try {
+            $changed = (new AdminOrderManager(Database::connection()))
+                ->customerConfirmReceipt($orderId, $userId);
+        } catch (DomainException $exception) {
+            $this->flashError($exception->getMessage());
+            $this->redirect('/orders/' . rawurlencode($orderId));
+        }
+
+        if (!$changed) {
+            $this->flashSuccess('Đơn hàng đã được xác nhận trước đó.');
+            $this->redirect('/orders/' . rawurlencode($orderId));
+        }
+
+        $this->notifyAfterAction($orderModel, $userId, $orderId, 'Đã xác nhận nhận hàng. Đơn hàng đã hoàn tất và được tính vào doanh thu.');
+        $this->redirect('/orders/' . rawurlencode($orderId));
+    }
+
+    public function requestReturn(string $orderId): void
+    {
+        if (!$this->requireCustomer()) {
+            return;
+        }
+        if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            http_response_code(403);
+            $this->render('cart/error', [
+                'title' => 'Yêu cầu không hợp lệ | TPet',
+                'message' => 'Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.',
+            ]);
+            return;
+        }
+
+        $userId = (string) $_SESSION['user']['id'];
+        $orderModel = new Order(Database::connection());
+        if ($orderModel->findForCustomer($userId, $orderId) === null) {
+            (new NotFoundController())->show();
+            return;
+        }
+
+        $reason = is_string($_POST['reason'] ?? null) ? trim($_POST['reason']) : '';
+        [$imagePath, $imageError] = $this->storeUploadedReturnImage();
+        $error = null;
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
+            $error = 'Lý do đổi/trả hàng cần có từ 3 đến 500 ký tự.';
+        } elseif ($imageError !== null) {
+            $error = $imageError;
+        } elseif ($imagePath === null) {
+            $error = 'Vui lòng chọn ảnh minh chứng cho yêu cầu đổi/trả hàng.';
+        }
+
+        if ($error !== null || $imagePath === null) {
+            $this->removeUploadedReturnImage($imagePath);
+            $this->flashError($error ?? 'Không nhận được ảnh minh chứng.');
+            $this->redirect('/orders/' . rawurlencode($orderId));
+        }
+
+        try {
+            (new AdminOrderManager(Database::connection()))
+                ->createReturnRequest($orderId, $userId, $reason, $imagePath);
+        } catch (DomainException $exception) {
+            $this->removeUploadedReturnImage($imagePath);
+            $this->flashError($exception->getMessage());
+            $this->redirect('/orders/' . rawurlencode($orderId));
+        }
+
+        $this->notifyAfterAction(
+            $orderModel,
+            $userId,
+            $orderId,
+            'Đã gửi yêu cầu đổi/trả hàng kèm ảnh và lý do. Quản trị sẽ xem xét và phản hồi.',
+            'return_request'
+        );
+        $this->redirect('/orders/' . rawurlencode($orderId));
+    }
+
+    private function notifyAfterAction(
+        Order $orderModel,
+        string $userId,
+        string $orderId,
+        string $successMessage,
+        string $notification = 'status'
+    ): void {
+        try {
+            $order = $orderModel->findForCustomer($userId, $orderId);
+            if ($order === null) {
+                throw new RuntimeException('Không thể tải đơn hàng vừa cập nhật để gửi email.');
+            }
+            $mailer = new OrderNotificationMailer();
+            match ($notification) {
+                'return_request' => $mailer->sendReturnRequestNotice($order),
+                default => $mailer->sendStatusUpdate($order),
+            };
+            $this->flashSuccess($successMessage . ' Email thông báo đã được gửi.');
+        } catch (MailException | RuntimeException | PDOException $exception) {
+            error_log(sprintf(
+                'Customer order action email failed for order %s (%s).',
+                $orderId,
+                get_class($exception)
+            ));
+            $this->flashError($successMessage . ' Tuy nhiên email thông báo chưa gửi được.');
+        }
+    }
+
+    private function storeUploadedReturnImage(): array
+    {
+        $file = $_FILES['return_image'] ?? null;
+        if (!is_array($file)) {
+            return [null, 'Không nhận được tệp ảnh tải lên.'];
+        }
+
+        $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($error === UPLOAD_ERR_NO_FILE) {
+            return [null, 'Vui lòng chọn ảnh minh chứng.'];
+        }
+        if ($error !== UPLOAD_ERR_OK) {
+            return [null, match ($error) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ảnh vượt quá dung lượng máy chủ cho phép.',
+                UPLOAD_ERR_PARTIAL => 'Ảnh tải lên chưa hoàn tất. Vui lòng thử lại.',
+                default => 'Không thể tải ảnh lên. Vui lòng thử lại.',
+            }];
+        }
+
+        $temporaryPath = $file['tmp_name'] ?? null;
+        $fileSize = $file['size'] ?? null;
+        if (!is_string($temporaryPath)
+            || !is_int($fileSize)
+            || $fileSize < 1
+            || $fileSize > 5 * 1024 * 1024
+            || !is_uploaded_file($temporaryPath)) {
+            return [null, 'Ảnh phải hợp lệ và không lớn hơn 5 MB.'];
+        }
+
+        $image = @getimagesize($temporaryPath);
+        $extension = is_array($image) ? match ($image['mime'] ?? '') {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => null,
+        } : null;
+        if ($extension === null) {
+            return [null, 'Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG hoặc WebP.'];
+        }
+
+        $directory = $this->returnImageDirectory();
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            return [null, 'Không thể tạo thư mục lưu ảnh minh chứng.'];
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.' . $extension;
+        $destination = $directory . DIRECTORY_SEPARATOR . $filename;
+        if (!move_uploaded_file($temporaryPath, $destination)) {
+            return [null, 'Không thể lưu ảnh minh chứng. Vui lòng thử lại.'];
+        }
+
+        return ['/assets/images/returns/' . $filename, null];
+    }
+
+    private function returnImageDirectory(): string
+    {
+        return dirname(__DIR__, 2)
+            . DIRECTORY_SEPARATOR . 'public'
+            . DIRECTORY_SEPARATOR . 'assets'
+            . DIRECTORY_SEPARATOR . 'images'
+            . DIRECTORY_SEPARATOR . 'returns';
+    }
+
+    private function removeUploadedReturnImage(?string $imagePath): void
+    {
+        if ($imagePath === null || safe_return_image_path($imagePath) === null) {
+            return;
+        }
+
+        $imageFile = $this->returnImageDirectory() . DIRECTORY_SEPARATOR . basename($imagePath);
+        if (is_file($imageFile)) {
+            unlink($imageFile);
+        }
     }
 
     private function requireCustomer(): bool

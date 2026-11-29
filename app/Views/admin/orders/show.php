@@ -78,7 +78,7 @@
 
         <?php if ($order['payment_method'] === 'cod'
             && $order['payment_status'] === 'unpaid'
-            && in_array($order['status'], ['shipping', 'completed'], true)): ?>
+            && in_array($order['status'], ['shipping', 'delivered', 'completed'], true)): ?>
             <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/cod-paid">
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                 <button class="button" type="submit">Ghi nhận đã thu tiền COD</button>
@@ -93,6 +93,51 @@
                 <input id="refund-note" name="note" type="text" minlength="3" maxlength="500" required>
                 <button class="button danger-button" type="submit">Ghi nhận đã hoàn tiền</button>
             </form>
+        <?php endif; ?>
+
+        <?php if ($order['returnRequest'] !== null): ?>
+            <?php $returnRequest = $order['returnRequest']; ?>
+            <section class="admin-return-review">
+                <hr>
+                <h3>Yêu cầu đổi/trả hàng</h3>
+                <p class="admin-return-meta">
+                    <?= e(return_request_status_label((string) $returnRequest['status'])) ?>
+                    · Khách gửi lúc <?= e($returnRequest['created_at']) ?>
+                </p>
+                <p><strong>Lý do:</strong> <?= e($returnRequest['reason']) ?></p>
+                <?php if ($returnRequest['image_path'] !== ''): ?>
+                    <img class="admin-return-image" src="<?= e($returnRequest['image_path']) ?>"
+                         alt="Ảnh minh chứng yêu cầu đổi/trả" loading="lazy" decoding="async">
+                <?php endif; ?>
+                <?php if ($returnRequest['status'] === 'rejected' && $returnRequest['rejection_reason'] !== null): ?>
+                    <p><strong>Lý do từ chối:</strong> <?= e($returnRequest['rejection_reason']) ?></p>
+                <?php endif; ?>
+
+                <?php if ($returnRequest['status'] === 'pending'): ?>
+                    <form class="admin-status-form" method="post"
+                          action="/admin/orders/<?= e($order['id']) ?>/return/approve">
+                        <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                        <button class="button" type="submit">Duyệt đổi/trả</button>
+                    </form>
+                    <form class="admin-status-form" method="post"
+                          action="/admin/orders/<?= e($order['id']) ?>/return/reject">
+                        <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                        <label for="reject-reason">Lý do từ chối (bắt buộc)</label>
+                        <textarea id="reject-reason" name="reason" rows="3" minlength="3" maxlength="500" required></textarea>
+                        <button class="button danger-button" type="submit">Từ chối yêu cầu</button>
+                    </form>
+                <?php endif; ?>
+
+                <?php if ($returnRequest['status'] === 'approved' && $order['status'] === 'returning'): ?>
+                    <form class="admin-status-form" method="post"
+                          action="/admin/orders/<?= e($order['id']) ?>/return/received">
+                        <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                        <label for="received-note">Ghi chú nhận hàng trả</label>
+                        <input id="received-note" name="note" type="text" maxlength="500">
+                        <button class="button" type="submit">Xác nhận đã nhận hàng trả</button>
+                    </form>
+                <?php endif; ?>
+            </section>
         <?php endif; ?>
 
         <?php if ($nextStatuses !== []): ?>

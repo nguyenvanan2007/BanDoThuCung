@@ -193,6 +193,36 @@ try {
         exit;
     }
 
+    if (preg_match('~\A/admin/orders/([1-9][0-9]*)/return/approve\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new AdminController())->approveReturnRequest($matches[1]);
+            exit;
+        }
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
+    if (preg_match('~\A/admin/orders/([1-9][0-9]*)/return/reject\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new AdminController())->rejectReturnRequest($matches[1]);
+            exit;
+        }
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
+    if (preg_match('~\A/admin/orders/([1-9][0-9]*)/return/received\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new AdminController())->confirmReturnReceived($matches[1]);
+            exit;
+        }
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
     if (preg_match('~\A/admin/orders/([1-9][0-9]*)\z~', $route, $matches) === 1) {
         if ($method === 'GET') {
             (new AdminController())->showOrder($matches[1]);
@@ -336,6 +366,26 @@ try {
             exit;
         }
 
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
+    if (preg_match('~\A/orders/([1-9][0-9]*)/confirm-receipt\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new OrderController())->confirmReceipt($matches[1]);
+            exit;
+        }
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
+    if (preg_match('~\A/orders/([1-9][0-9]*)/return\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new OrderController())->requestReturn($matches[1]);
+            exit;
+        }
         http_response_code(405);
         header('Allow: POST');
         exit;

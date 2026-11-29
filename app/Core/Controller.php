@@ -18,9 +18,10 @@ class Controller
     {
         $viewsDirectory = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'Views';
         $viewPath = $viewsDirectory . DIRECTORY_SEPARATOR . $view . '.php';
+        $layoutFile = str_starts_with($view, 'admin/') ? 'admin.php' : 'store.php';
         $layoutPath = $viewsDirectory
             . DIRECTORY_SEPARATOR . 'layouts'
-            . DIRECTORY_SEPARATOR . 'store.php';
+            . DIRECTORY_SEPARATOR . $layoutFile;
 
         if (!is_file($viewPath) || !is_file($layoutPath)) {
             throw new RuntimeException('The requested view or layout does not exist.');
