@@ -1,3 +1,14 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $items
+ * @var int $itemCount
+ * @var array<int,array<string,mixed>> $recommendedProducts
+ * @var int|null $total
+ * @var string[] $cartErrors
+ * @var bool $hasDemoItems
+ * @var bool $catalogDemoMode
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow">TPet / Giỏ hàng</p>
     <h1>Giỏ hàng của bạn</h1>
@@ -88,7 +99,7 @@
                             <p class="cart-update-error" data-cart-update-error role="alert" hidden></p>
                         </form>
                     <?php else: ?>
-                        <div class="cart-quantity-display">SL: <?= e($item['quantity']) ?></div>
+                        <div class="cart-quantity-display">Số lượng: <?= e($item['quantity']) ?></div>
                     <?php endif; ?>
 
                     <div class="cart-item-total">
@@ -114,7 +125,7 @@
             <h2>Tóm tắt giỏ hàng</h2>
             <div class="checkout-line">
                 <span>Số lượng sản phẩm</span>
-                <strong data-cart-item-count><?= e(array_sum(array_column($items, 'quantity'))) ?></strong>
+                <strong data-cart-item-count><?= e($itemCount) ?></strong>
             </div>
             <div class="checkout-total">
                 <span>Tạm tính</span>

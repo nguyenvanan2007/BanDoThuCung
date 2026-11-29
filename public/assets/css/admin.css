@@ -849,8 +849,16 @@
 }
 
 @media (max-width: 960px) {
+    .admin-main .admin-inventory-table-wrap {
+        overflow-x: visible;
+    }
+
     .admin-inventory-table-wrap {
         padding: 0.5rem;
+    }
+
+    .admin-main .admin-inventory-table {
+        min-width: 0;
     }
 
     .admin-inventory-table,

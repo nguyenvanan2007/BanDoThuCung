@@ -489,4 +489,15 @@ try {
     error_log(sprintf('Database request failed (SQLSTATE %s, driver code %s).', $sqlState, $driverCode));
 
     (new ServiceUnavailableController())->show();
+} catch (\Throwable $exception) {
+    error_log(sprintf('Unhandled application error: %s', $exception->getMessage()));
+    http_response_code(500);
+    $showDebug = filter_var($_ENV['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOL);
+    echo '<!doctype html><html lang="vi"><head><meta charset="utf-8">'
+        . '<title>Lỗi hệ thống | TPet</title></head><body>'
+        . '<h1>Đã xảy ra lỗi</h1><p>Vui lòng thử lại sau hoặc liên hệ quản trị viên.</p>';
+    if ($showDebug) {
+        echo '<pre>' . htmlspecialchars($exception->getMessage(), ENT_QUOTES, 'UTF-8') . '</pre>';
+    }
+    echo '</body></html>';
 }

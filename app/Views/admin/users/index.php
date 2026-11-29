@@ -1,3 +1,9 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $users
+ * @var string[] $errors
+ */
+?>
 <section class="page-heading admin-page-heading">
     <div>
         <p class="eyebrow"><a href="/admin">Quản trị</a> / Tài khoản</p>
@@ -31,13 +37,13 @@
             </label>
             <label>
                 Mật khẩu
-                <input name="password" type="password" required minlength="6" maxlength="255">
+                <input name="password" type="password" required minlength="10" maxlength="72">
             </label>
             <label>
                 Vai trò
                 <select name="role">
                     <option value="customer">Khách hàng</option>
-                    <option value="admin">Admin</option>
+                    <option value="admin">Quản trị viên</option>
                 </select>
             </label>
             <button class="button" type="submit">Tạo tài khoản</button>
@@ -49,7 +55,8 @@
         <?php if ($users === []): ?>
             <p>Chưa có tài khoản nào.</p>
         <?php else: ?>
-            <table class="orders-table admin-table">
+            <div class="orders-table-wrap">
+                <table class="orders-table admin-table">
                 <thead>
                     <tr>
                         <th>Họ tên</th>
@@ -65,10 +72,10 @@
                         <tr>
                             <td><?= e($account['name']) ?></td>
                             <td><?= e($account['email']) ?></td>
-                            <td><?= $isAdmin ? 'Admin' : 'Khách hàng' ?></td>
+                            <td><?= $isAdmin ? 'Quản trị viên' : 'Khách hàng' ?></td>
                             <td>
                                 <?php if ($isAdmin): ?>
-                                    <span class="status-badge status-completed">Admin bảo vệ</span>
+                                    <span class="status-badge status-completed">Quản trị viên được bảo vệ</span>
                                 <?php elseif ((int) $account['is_active'] === 1): ?>
                                     <span class="status-badge status-completed">Đang hoạt động</span>
                                 <?php else: ?>
@@ -91,7 +98,8 @@
                         </tr>
                     <?php endforeach ?>
                 </tbody>
-            </table>
+                </table>
+            </div>
         <?php endif ?>
     </article>
 </section>

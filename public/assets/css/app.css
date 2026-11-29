@@ -65,7 +65,7 @@ body.quick-cart-open {
     padding: 0 0.3rem;
     border-radius: 999px;
     color: #fff;
-    background: var(--cart-accent);
+    background: #b33f12;
     font-size: 0.68rem;
     font-weight: 800;
     line-height: 1;
@@ -85,7 +85,7 @@ body.quick-cart-open {
     border: 2px solid #fff;
     border-radius: 999px;
     color: #fff;
-    background: #e04452;
+    background: #b42332;
     font-size: 0.68rem;
     font-weight: 800;
     line-height: 1;
@@ -280,16 +280,16 @@ main > .form-errors {
 .catalog-search-button {
     flex: 0 0 auto;
     padding: 0.75rem 0.9rem;
-    background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
-    box-shadow: 0 8px 18px rgb(109 40 217 / 22%);
+    background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+    box-shadow: 0 8px 18px rgb(69 74 82 / 20%);
     cursor: pointer;
     font: inherit;
     white-space: nowrap;
 }
 
 .catalog-search-button:hover {
-    background: linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%);
-    box-shadow: 0 10px 20px rgb(91 33 182 / 24%);
+    background: linear-gradient(180deg, #777c83 0%, var(--primary-dark) 100%);
+    box-shadow: 0 10px 20px rgb(69 74 82 / 24%);
 }
 
 .catalog-filter-actions {
@@ -1376,6 +1376,10 @@ main > .form-errors {
     background: #fff;
 }
 
+.sepay-qr-frame[hidden] {
+    display: none;
+}
+
 .sepay-qr-code {
     display: block;
     width: 100%;
@@ -1478,55 +1482,6 @@ main > .form-errors {
     resize: vertical;
 }
 
-.order-status {
-    display: inline-flex;
-    padding: 0.3rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.order-status-pending {
-    color: #77551c;
-    background: #fff5d8;
-}
-
-.order-status-confirmed {
-    color: #4e555e;
-    background: #eceef0;
-}
-
-.order-status-shipping {
-    color: #454a52;
-    background: #eaebed;
-}
-
-.order-status-completed {
-    color: #285d3d;
-    background: #edf8f0;
-}
-
-.order-status-cancelled {
-    color: #823535;
-    background: #fff0f0;
-}
-
-.order-status-delivered {
-    color: #1f6b52;
-    background: #e4f5ec;
-}
-
-.order-status-returning {
-    color: #77551c;
-    background: #fff5d8;
-}
-
-.order-status-returned {
-    color: #4e555e;
-    background: #eceef0;
-}
-
 .order-detail-card {
     display: grid;
     align-content: start;
@@ -1580,6 +1535,18 @@ main > .form-errors {
     color: var(--text-soft);
 }
 
+.order-delivered-panel form,
+.order-return-panel form {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+}
+
+.order-delivered-panel form label,
+.order-return-panel form button {
+    justify-self: start;
+}
+
 .return-request-card {
     display: grid;
     gap: 1rem;
@@ -1609,68 +1576,6 @@ main > .form-errors {
     gap: 0.25rem 0.5rem;
     color: var(--text-soft);
     font-size: 0.9rem;
-}
-
-.order-history {
-    margin: 0 auto 5rem;
-    padding-top: 1.5rem;
-    padding-bottom: 1.5rem;
-}
-
-.order-history h2 {
-    margin-bottom: 1.25rem;
-    font-size: 1.2rem;
-}
-
-.order-timeline {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.order-timeline li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 150px minmax(0, 1fr);
-    gap: 1rem;
-    padding: 0 0 1.25rem 1.5rem;
-    border-left: 2px solid var(--border);
-}
-
-.order-timeline li:last-child {
-    padding-bottom: 0;
-    border-left-color: transparent;
-}
-
-.order-timeline li::before {
-    position: absolute;
-    top: 0.15rem;
-    left: -0.42rem;
-    width: 0.7rem;
-    height: 0.7rem;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
-    content: "";
-}
-
-.order-timeline time {
-    color: var(--text-soft);
-    font-size: 0.85rem;
-}
-
-.order-timeline-event {
-    display: grid;
-    justify-items: start;
-    gap: 0.4rem;
-}
-
-.order-timeline-event p {
-    margin: 0;
-    color: #596068;
-    line-height: 1.5;
 }
 
 .site-footer {
@@ -1735,7 +1640,7 @@ main > .form-errors {
 }
 
 .footer-highlight small {
-    color: #747a82;
+    color: #5f666e;
     line-height: 1.4;
 }
 
@@ -1893,7 +1798,7 @@ main > .form-errors {
         width: max-content;
         max-width: 100%;
         flex-wrap: nowrap;
-        justify-content: center;
+        justify-content: flex-start;
         gap: 0.1rem;
         padding: 0.25rem;
         overflow-x: auto;

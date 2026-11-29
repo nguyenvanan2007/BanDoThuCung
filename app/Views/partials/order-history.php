@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<string,mixed> $order
+ */
+?>
 <section class="order-history" aria-labelledby="order-history-title">
     <h2 id="order-history-title">Lịch sử trạng thái</h2>
     <?php if ($order['statusHistory'] === []): ?>

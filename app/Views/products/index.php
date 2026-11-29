@@ -1,3 +1,12 @@
+<?php
+/**
+ * @var array<string,string> $filters
+ * @var array<int,array<string,mixed>> $products
+ * @var array<int,array<string,mixed>> $categories
+ * @var int $productCount
+ * @var bool $isDemoMode
+ */
+?>
 <section class="home-banner" aria-label="TPet - cửa hàng thức ăn cho thú cưng">
     <img
         src="/assets/images/banners/tpet-home-banner.svg"
@@ -45,9 +54,9 @@
             <span><?= $isDemoMode ? 'Khoảng giá minh họa' : 'Khoảng giá' ?></span>
             <select id="catalog-price" name="price">
                 <option value="">Tất cả mức giá</option>
-                <option value="under_100k" <?= $filters['priceRange'] === 'under_100k' ? 'selected' : '' ?>>Dưới 100.000đ</option>
-                <option value="100k_200k" <?= $filters['priceRange'] === '100k_200k' ? 'selected' : '' ?>>100.000đ – 200.000đ</option>
-                <option value="over_200k" <?= $filters['priceRange'] === 'over_200k' ? 'selected' : '' ?>>Trên 200.000đ</option>
+                <option value="under_100k" <?= $filters['priceRange'] === 'under_100k' ? 'selected' : '' ?>>Dưới 100.000 ₫</option>
+                <option value="100k_200k" <?= $filters['priceRange'] === '100k_200k' ? 'selected' : '' ?>>100.000 ₫ – 200.000 ₫</option>
+                <option value="over_200k" <?= $filters['priceRange'] === 'over_200k' ? 'selected' : '' ?>>Trên 200.000 ₫</option>
             </select>
         </label>
 
@@ -114,10 +123,19 @@
                 <?php foreach ($products as $product): ?>
                     <?php
                     $cartItemsForProduct = $_SESSION['cart_items'] ?? [];
-                    $quantityInCart = is_array($cartItemsForProduct)
-                        ? ($cartItemsForProduct[$product['id']] ?? 0)
-                        : 0;
-                    $quantityInCart = is_int($quantityInCart) && $quantityInCart > 0 ? $quantityInCart : 0;
+                    $quantityInCart = 0;
+                    if (is_array($cartItemsForProduct)) {
+                        $productPattern = '/\A' . preg_quote((string) $product['id'], '/') . '(?::v[1-9][0-9]*)?\z/';
+                        foreach ($cartItemsForProduct as $cartKey => $cartQuantity) {
+                            if (preg_match($productPattern, (string) $cartKey) === 1
+                                && is_int($cartQuantity)
+                                && $cartQuantity > 0) {
+                                $quantityInCart = $quantityInCart > PHP_INT_MAX - $cartQuantity
+                                    ? PHP_INT_MAX
+                                    : $quantityInCart + $cartQuantity;
+                            }
+                        }
+                    }
                     $remainingCartStock = max(0, $product['stockQuantity'] - $quantityInCart);
                     ?>
                     <article class="product-card">

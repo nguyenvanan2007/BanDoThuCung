@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $orders
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow"><a href="/admin">Quản trị</a> / Đơn hàng</p>
     <h1>Quản lý đơn hàng</h1>
@@ -8,7 +13,7 @@
     <?php if ($orders === []): ?>
         <div class="empty-state">
             <h2>Chưa có đơn hàng</h2>
-            <p>Đơn COD được xác nhận sẽ xuất hiện tại đây.</p>
+            <p>Đơn hàng mới được tạo sẽ xuất hiện tại đây.</p>
         </div>
     <?php else: ?>
         <div class="orders-table-wrap">
@@ -33,7 +38,11 @@
                             <td><?= e($order['customer_name']) ?></td>
                             <td><?= e(date('d/m/Y H:i', strtotime((string) $order['created_at']))) ?></td>
                             <td><?= e($order['item_count']) ?></td>
-                            <td><?= e(order_status_label((string) $order['status'])) ?></td>
+                            <td>
+                                <span class="order-status order-status-<?= e($order['status']) ?>">
+                                    <?= e(order_status_label((string) $order['status'])) ?>
+                                </span>
+                            </td>
                             <td>
                                 <?php if ((int) ($order['pending_return_count'] ?? 0) > 0): ?>
                                     <span class="status-badge status-pending">Có yêu cầu chờ duyệt</span>

@@ -87,12 +87,22 @@ final class User
 
     public function isActiveAdministrator(string $userId): bool
     {
+        return $this->hasActiveRole($userId, 'admin');
+    }
+
+    public function isActiveCustomer(string $userId): bool
+    {
+        return $this->hasActiveRole($userId, 'customer');
+    }
+
+    private function hasActiveRole(string $userId, string $role): bool
+    {
         $statement = $this->connection->prepare(
             'SELECT 1 FROM users WHERE id = :id AND role = :role AND is_active = :is_active LIMIT 1'
         );
         $statement->execute([
             'id' => $userId,
-            'role' => 'admin',
+            'role' => $role,
             'is_active' => 1,
         ]);
 

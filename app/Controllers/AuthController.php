@@ -60,7 +60,7 @@ final class AuthController extends Controller
                     'title' => 'Tài khoản bị đình chỉ | TPet',
                     'errors' => [
                         'Tài khoản của bạn đã bị đình chỉ vì vi phạm. '
-                        . 'Vui lòng liên hệ <a href="mailto:abc@gmail.com">abc@gmail.com</a> để kháng cáo.',
+                        . 'Vui lòng liên hệ abc@gmail.com để kháng cáo.',
                     ],
                     'email' => $email,
                 ]);
@@ -208,7 +208,25 @@ final class AuthController extends Controller
 
     private function isAuthenticated(): bool
     {
-        return isset($_SESSION['user']) && is_array($_SESSION['user']);
+        $user = $_SESSION['user'] ?? null;
+        if (!is_array($user)) {
+            return false;
+        }
+
+        $role = (string) ($user['role'] ?? '');
+        $id = (string) ($user['id'] ?? '');
+        $isActive = match ($role) {
+            'admin' => $id !== '' && $this->users()->isActiveAdministrator($id),
+            'customer' => $id !== '' && $this->users()->isActiveCustomer($id),
+            default => false,
+        };
+        if (!$isActive) {
+            unset($_SESSION['user']);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function authenticatedHome(): string

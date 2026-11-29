@@ -111,6 +111,11 @@ final class CartController extends Controller
         $this->render('cart/index', [
             'title' => 'Giỏ hàng | TPet',
             'items' => $items,
+            'itemCount' => array_reduce(
+                $items,
+                static fn (int $count, array $item): int => $count + ($item['product'] === null ? 0 : (int) $item['quantity']),
+                0
+            ),
             'recommendedProducts' => array_slice($recommendations, 0, 4),
             'total' => $total,
             'cartErrors' => array_values(array_unique($cartErrors)),

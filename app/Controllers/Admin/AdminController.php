@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Controllers\NotFoundController;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Models\Admin\AdminInventoryManager;
@@ -83,8 +84,8 @@ final class AdminController extends Controller
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors[] = 'Email không hợp lệ.';
         }
-        if (!is_string($password) || mb_strlen($password) < 6) {
-            $errors[] = 'Mật khẩu cần có ít nhất 6 ký tự.';
+        if (!is_string($password) || strlen($password) < 10 || strlen($password) > 72) {
+            $errors[] = 'Mật khẩu cần dài từ 10 đến 72 byte.';
         }
         if (!in_array($role, ['customer', 'admin'], true)) {
             $errors[] = 'Vai trò tài khoản không hợp lệ.';
@@ -304,7 +305,10 @@ final class AdminController extends Controller
             return;
         }
 
-        [$data, $errors, $uploadedImagePath] = $this->validatedProductData($manager);
+        [$data, $errors, $uploadedImagePath] = $this->validatedProductData(
+            $manager,
+            (string) ($existingProduct['categoryId'] ?? '')
+        );
         if ($errors !== []) {
             $this->renderProductForm($this->productFormData($data, $productId), $errors, true, $manager->findCategories(true));
             return;
@@ -788,7 +792,7 @@ final class AdminController extends Controller
                 'ends_at' => $endsInput,
                 'min_order_vnd' => $minimum ?? '',
                 'max_uses' => $maxUsesText,
-                'allow_stackable' => $this->postText('allow_stackable') === '1',
+                'allow_stackable' => false,
                 'is_active' => $this->postText('is_active') === '1',
             ];
 
@@ -809,7 +813,7 @@ final class AdminController extends Controller
                         'ends' => $ends,
                         'minimum' => $minimum,
                         'max_uses' => $maxUses,
-                        'stackable' => $form['allow_stackable'],
+                        'stackable' => false,
                         'active' => $form['is_active'],
                     ]);
                 } catch (PDOException $exception) {
@@ -951,7 +955,7 @@ final class AdminController extends Controller
         return true;
     }
 
-    private function validatedProductData(AdminProductManager $manager): array
+    private function validatedProductData(AdminProductManager $manager, string $currentCategoryId = ''): array
     {
         $sku = $this->postText('sku');
         $name = $this->postText('name');
@@ -981,7 +985,8 @@ final class AdminController extends Controller
         if (mb_strlen($name) < 2 || mb_strlen($name) > 180) {
             $errors[] = 'Tên sản phẩm cần có từ 2 đến 180 ký tự.';
         }
-        if ($category === null || !(bool) $category['isActive']) {
+        if ($category === null
+            || (!(bool) $category['isActive'] && (string) $category['id'] !== $currentCategoryId)) {
             $errors[] = 'Hãy chọn một danh mục đang hoạt động.';
         }
         if (mb_strlen($description) > 5000) {

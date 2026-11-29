@@ -1,4 +1,11 @@
 <?php
+/**
+ * @var array<string,mixed> $product
+ * @var string[] $errors
+ * @var bool $isEditing
+ * @var string[] $images
+ * @var array<int,array<string,mixed>> $categories
+ */
 $formAction = $isEditing ? '/admin/products/' . rawurlencode((string) $product['id']) : '/admin/products';
 $selectedImages = is_array($product['images'] ?? null) ? $product['images'] : [];
 $variantRows = is_array($product['variants'] ?? null) ? $product['variants'] : [];
@@ -39,7 +46,7 @@ if ($variantRows === []) {
                 <option
                     value="<?= e($category['id']) ?>"
                     <?= (string) $product['categoryId'] === (string) $category['id'] ? 'selected' : '' ?>
-                    <?= !$category['isActive'] ? 'disabled' : '' ?>
+                    <?= !$category['isActive'] && (string) $product['categoryId'] !== (string) $category['id'] ? 'disabled' : '' ?>
                 >
                     <?= e($category['name']) ?><?= !$category['isActive'] ? ' (đã ẩn)' : '' ?>
                 </option>

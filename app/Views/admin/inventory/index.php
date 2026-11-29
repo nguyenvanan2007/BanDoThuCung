@@ -1,3 +1,10 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $products
+ * @var array<int,array<string,mixed>> $movements
+ * @var string[] $errors
+ */
+?>
 <section class="page-heading admin-page-heading">
     <div>
         <p class="eyebrow"><a href="/admin">Quản trị</a> / Kho</p>

@@ -1,8 +1,15 @@
+<?php
+/**
+ * @var array $errors
+ * @var array $form
+ * @var array $coupons
+ */
+?>
 <section class="page-heading admin-page-heading">
     <div>
         <p class="eyebrow"><a href="/admin">Quản trị</a> / Mã giảm giá</p>
         <h1>Quản lý mã giảm giá</h1>
-        <p class="page-description">Mã được kiểm tra và giữ lượt sử dụng cùng transaction tạo đơn hàng.</p>
+        <p class="page-description">Mã được kiểm tra và giữ lượt sử dụng cùng giao dịch tạo đơn hàng.</p>
     </div>
 </section>
 
@@ -53,10 +60,6 @@
         </div>
     </div>
     <label class="admin-checkbox-label">
-        <input type="checkbox" name="allow_stackable" value="1" <?= $form['allow_stackable'] ? 'checked' : '' ?>>
-        Cho phép kết hợp khuyến mãi khác
-    </label>
-    <label class="admin-checkbox-label">
         <input type="checkbox" name="is_active" value="1" <?= $form['is_active'] ? 'checked' : '' ?>>
         Đang kích hoạt
     </label>
@@ -97,7 +100,9 @@
                             <td><?= e(format_vnd((int) $coupon['min_order_vnd'])) ?></td>
                             <td><?= e($coupon['used_count']) ?> / <?= $coupon['max_uses'] === null ? '∞' : e($coupon['max_uses']) ?></td>
                             <td>
-                                <?= (int) $coupon['is_active'] === 1 ? 'Đang bật' : 'Đã tạm ngưng' ?>
+                                <span class="status-badge <?= (int) $coupon['is_active'] === 1 ? 'status-completed' : 'status-cancelled' ?>">
+                                    <?= (int) $coupon['is_active'] === 1 ? 'Đang bật' : 'Đã tạm ngưng' ?>
+                                </span>
                                 <?= strtotime((string) $coupon['ends_at']) < time() ? ' · Hết hạn' : '' ?>
                             </td>
                             <td>

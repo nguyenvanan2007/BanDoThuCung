@@ -12,14 +12,23 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.use_only_cookies', '1');
     session_name('pet_house_session');
 
-    $isHttps = isset($_SERVER['HTTPS'])
-        && is_string($_SERVER['HTTPS'])
-        && $_SERVER['HTTPS'] !== ''
-        && strtolower($_SERVER['HTTPS']) !== 'off';
+    $appUrl = (string) ($_ENV['APP_URL'] ?? '');
+    $appUrlScheme = strtolower((string) parse_url($appUrl, PHP_URL_SCHEME));
+    $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    $isHttps = $appUrlScheme === 'https'
+        || $forwardedProto === 'https'
+        || (isset($_SERVER['HTTPS'])
+            && is_string($_SERVER['HTTPS'])
+            && $_SERVER['HTTPS'] !== ''
+            && strtolower($_SERVER['HTTPS']) !== 'off');
+    $appUrlPath = parse_url($appUrl, PHP_URL_PATH);
+    $cookiePath = is_string($appUrlPath) && $appUrlPath !== ''
+        ? rtrim($appUrlPath, '/')
+        : '/';
 
     session_set_cookie_params([
         'lifetime' => 0,
-        'path' => '/',
+        'path' => $cookiePath !== '' ? $cookiePath : '/',
         'secure' => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax',

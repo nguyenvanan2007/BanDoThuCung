@@ -135,12 +135,12 @@ final class CouponManager
             return 0;
         }
         if ($coupon['discount_type'] !== 'percent') {
-            return $value;
+            return min($subtotal, $value);
         }
-        if ($value > intdiv(PHP_INT_MAX, $subtotal)) {
-            return PHP_INT_MAX;
-        }
+        $discount = $value > intdiv(PHP_INT_MAX, $subtotal)
+            ? PHP_INT_MAX
+            : intdiv($subtotal * $value, 100);
 
-        return intdiv($subtotal * $value, 100);
+        return min($subtotal, $discount);
     }
 }

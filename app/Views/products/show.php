@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<string,mixed> $product
+ */
+?>
 <section class="page-heading page-heading--breadcrumb">
     <p class="eyebrow"><a href="/">Trang chủ</a> / Chi tiết sản phẩm</p>
 </section>

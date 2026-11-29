@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $orders
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow">TPet / Tài khoản</p>
     <h1>Đơn hàng của tôi</h1>

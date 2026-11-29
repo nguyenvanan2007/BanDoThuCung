@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $products
+ */
+?>
 <section class="page-heading admin-page-heading">
     <div>
         <p class="eyebrow"><a href="/admin">Quản trị</a> / Sản phẩm</p>
@@ -50,7 +55,11 @@
                             <td><?= e($product['imageCount']) ?> ảnh · <?= e($product['variantCount']) ?> biến thể</td>
                             <td><?= e(format_vnd($product['priceVnd'])) ?></td>
                             <td><?= e($product['stockQuantity']) ?></td>
-                            <td><?= $product['isActive'] ? 'Đang bán' : 'Đã ẩn' ?></td>
+                            <td>
+                                <span class="status-badge <?= $product['isActive'] ? 'status-completed' : 'status-cancelled' ?>">
+                                    <?= $product['isActive'] ? 'Đang bán' : 'Đã ẩn' ?>
+                                </span>
+                            </td>
                             <td><a href="/admin/products/<?= e($product['id']) ?>">Sửa</a></td>
                         </tr>
                     <?php endforeach; ?>

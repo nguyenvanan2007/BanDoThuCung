@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<string,mixed> $user
+ */
+?>
 <section class="auth-panel account-panel">
     <p class="eyebrow">TPet / Tài khoản</p>
     <h1>Xin chào, <?= e($user['name']) ?></h1>

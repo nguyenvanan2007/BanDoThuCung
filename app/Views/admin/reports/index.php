@@ -1,3 +1,14 @@
+<?php
+/**
+ * @var array<string,int> $orderCounts
+ * @var array<int,array<string,mixed>> $dailyRevenue
+ * @var array<int,array<string,mixed>> $monthlyRevenue
+ * @var array<int,array<string,mixed>> $bestSellers
+ * @var array<int,array<string,mixed>> $slowSellers
+ * @var array<int,array<string,mixed>> $inventoryAlerts
+ * @var array<int,array<string,mixed>> $couponUsage
+ */
+?>
 <section class="page-heading admin-page-heading">
     <div>
         <p class="eyebrow"><a href="/admin">Quản trị</a> / Báo cáo</p>
@@ -14,7 +25,11 @@
             <tbody>
                 <?php foreach ($orderCounts as $row): ?>
                     <tr>
-                        <td><?= e(order_status_label((string) $row['status'])) ?></td>
+                        <td>
+                            <span class="order-status order-status-<?= e($row['status']) ?>">
+                                <?= e(order_status_label((string) $row['status'])) ?>
+                            </span>
+                        </td>
                         <td><?= e($row['order_count']) ?></td>
                     </tr>
                 <?php endforeach; ?>

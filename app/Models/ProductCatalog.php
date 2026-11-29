@@ -23,11 +23,12 @@ final class ProductCatalog implements ProductCatalogInterface
         $category = \is_string($filters['category'] ?? null) ? trim($filters['category']) : '';
 
         if ($query !== '') {
-            $conditions[] = '(p.name LIKE :name_query OR p.sku LIKE :sku_query'
-                . ' OR c.name LIKE :category_query OR EXISTS ('
-                . 'SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1'
-                . ' AND (v.name LIKE :variant_name_query OR v.sku LIKE :variant_sku_query)))';
-            $likeQuery = '%' . $query . '%';
+            $conditions[] = "(p.name LIKE :name_query ESCAPE '\\\\' OR p.sku LIKE :sku_query ESCAPE '\\\\'"
+                . " OR c.name LIKE :category_query ESCAPE '\\\\' OR EXISTS ("
+                . "SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1"
+                . " AND (v.name LIKE :variant_name_query ESCAPE '\\\\'"
+                . " OR v.sku LIKE :variant_sku_query ESCAPE '\\\\')))";
+            $likeQuery = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
             $parameters += [
                 'name_query' => $likeQuery,
                 'sku_query' => $likeQuery,

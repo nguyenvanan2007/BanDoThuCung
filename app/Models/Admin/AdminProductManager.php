@@ -62,7 +62,7 @@ final class AdminProductManager
 
         $variants = $this->connection->prepare(
             'SELECT id, sku, name, price_vnd, stock_quantity, is_active FROM product_variants'
-            . ' WHERE product_id = :product_id ORDER BY id ASC'
+            . ' WHERE product_id = :product_id AND is_active = 1 ORDER BY id ASC'
         );
         $variants->execute(['product_id' => $id]);
         $product['variants'] = array_map(
@@ -130,7 +130,8 @@ final class AdminProductManager
     public function countActive(): int
     {
         return (int) $this->connection->query(
-            'SELECT COUNT(*) FROM products WHERE is_demo = 0 AND is_active = 1'
+            'SELECT COUNT(*) FROM products p INNER JOIN product_categories c ON c.id = p.category_id'
+            . ' WHERE p.is_demo = 0 AND p.is_active = 1 AND c.is_active = 1'
         )->fetchColumn();
     }
 

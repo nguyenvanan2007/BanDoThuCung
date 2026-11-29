@@ -1,3 +1,9 @@
+<?php
+/**
+ * @var string[] $errors
+ * @var string $email
+ */
+?>
 <section class="auth-panel">
     <p class="eyebrow">TPet / Tài khoản</p>
     <h1>Đăng nhập</h1>
@@ -6,7 +12,7 @@
     <?php if ($errors !== []): ?>
         <div class="form-errors" role="alert">
             <?php foreach ($errors as $error): ?>
-                <p><?= $error ?></p>
+                <p><?= e($error) ?></p>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>

@@ -10,6 +10,7 @@ use App\Models\CouponManager;
 use App\Models\Order;
 use App\Models\PaymentManager;
 use App\Models\ProductCatalogInterface;
+use App\Models\User;
 use App\Services\Notification\OrderNotificationMailer;
 use App\Services\Payment\SePayBankTransfer;
 use DomainException;
@@ -39,6 +40,7 @@ final class CheckoutController extends Controller
             $this->redirect('/cart');
         }
 
+        $paymentMethod = $this->queryText('payment_method');
         $this->render('checkout/index', [
             'title' => 'Thanh toán | TPet',
             'items' => $checkout['items'],
@@ -48,11 +50,13 @@ final class CheckoutController extends Controller
             'discount' => $checkout['discount'],
             'couponCode' => $couponCode,
             'errors' => $checkout['errors'],
-            'recipientName' => (string) ($_SESSION['user']['name'] ?? ''),
-            'phone' => '',
-            'address' => '',
+            'recipientName' => $this->queryText('recipient_name', 100) !== ''
+                ? $this->queryText('recipient_name', 100)
+                : (string) ($_SESSION['user']['name'] ?? ''),
+            'phone' => $this->queryText('phone', 20),
+            'address' => $this->queryText('address', 500),
             'isDemoMode' => $this->catalog->isDemoMode(),
-            'paymentMethod' => 'cod',
+            'paymentMethod' => in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : 'cod',
         ]);
     }
 
@@ -208,11 +212,15 @@ final class CheckoutController extends Controller
 
     private function requireCustomer(): bool
     {
-        if (isset($_SESSION['user']) && is_array($_SESSION['user'])
-            && ($_SESSION['user']['role'] ?? '') === 'customer') {
+        $user = $_SESSION['user'] ?? null;
+        if (is_array($user)
+            && ($user['role'] ?? '') === 'customer'
+            && (string) ($user['id'] ?? '') !== ''
+            && (new User(Database::connection()))->isActiveCustomer((string) $user['id'])) {
             return true;
         }
 
+        unset($_SESSION['user']);
         $_SESSION['_flash'] = [
             'type' => 'error',
             'message' => 'Vui lòng đăng nhập tài khoản khách hàng để thanh toán.',
@@ -368,10 +376,10 @@ final class CheckoutController extends Controller
         return is_string($value) ? $value : '';
     }
 
-    private function queryText(string $key): string
+    private function queryText(string $key, int $limit = 40): string
     {
         $value = $_GET[$key] ?? '';
 
-        return is_string($value) ? mb_substr(trim($value), 0, 40) : '';
+        return is_string($value) ? mb_substr(trim($value), 0, $limit) : '';
     }
 }

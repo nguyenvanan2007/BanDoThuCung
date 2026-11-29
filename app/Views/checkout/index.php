@@ -1,3 +1,19 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $items
+ * @var int $subtotal
+ * @var int $shippingFee
+ * @var int|null $total
+ * @var int $discount
+ * @var string $couponCode
+ * @var string[] $errors
+ * @var string $recipientName
+ * @var string $phone
+ * @var string $address
+ * @var bool $isDemoMode
+ * @var string $paymentMethod
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow">TPet / Thanh toán</p>
     <h1>Thông tin giao hàng</h1>
@@ -20,11 +36,20 @@
                 <p>Hãy quay lại giỏ hàng và chọn sản phẩm còn bán.</p>
                 <a class="button" href="/cart">Quay lại giỏ hàng</a>
             </div>
-        <?php elseif (!$isDemoMode && $errors === []): ?>
+        <?php elseif ($isDemoMode): ?>
+            <a class="button" href="/cart">Quay lại cập nhật giỏ hàng</a>
+        <?php else: ?>
             <form class="auth-form checkout-form coupon-apply-form" method="get" action="/checkout">
+                <input type="hidden" name="recipient_name" value="<?= e($recipientName) ?>">
+                <input type="hidden" name="phone" value="<?= e($phone) ?>">
+                <input type="hidden" name="address" value="<?= e($address) ?>">
+                <input type="hidden" name="payment_method" value="<?= e($paymentMethod) ?>">
                 <label for="coupon-code">Mã giảm giá</label>
                 <input id="coupon-code" name="coupon_code" type="text" maxlength="40" value="<?= e($couponCode) ?>">
                 <button class="button secondary-button" type="submit">Áp dụng mã</button>
+                <?php if ($couponCode !== ''): ?>
+                    <a class="reset-link" href="/checkout">Bỏ mã giảm giá</a>
+                <?php endif; ?>
             </form>
             <form class="auth-form checkout-form" method="post" action="/checkout">
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
@@ -61,15 +86,6 @@
                 </p>
                 <button class="button" type="submit">Xác nhận đặt hàng</button>
             </form>
-        <?php elseif (!$isDemoMode && $items !== []): ?>
-            <form class="auth-form checkout-form coupon-apply-form" method="get" action="/checkout">
-                <label for="coupon-code">Mã giảm giá</label>
-                <input id="coupon-code" name="coupon_code" type="text" maxlength="40" value="<?= e($couponCode) ?>">
-                <button class="button secondary-button" type="submit">Áp dụng mã</button>
-            </form>
-            <a class="button" href="/cart">Quay lại cập nhật giỏ hàng</a>
-        <?php else: ?>
-            <a class="button" href="/cart">Quay lại cập nhật giỏ hàng</a>
         <?php endif; ?>
     </div>
 

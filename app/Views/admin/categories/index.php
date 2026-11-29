@@ -1,3 +1,12 @@
+<?php
+/**
+ * @var array<int,array<string,mixed>> $categories
+ * @var string[] $errors
+ * @var string $categoryName
+ * @var string $categorySpecies
+ * @var string $categoryFoodType
+ */
+?>
 <section class="page-heading admin-page-heading">
     <div>
         <p class="eyebrow"><a href="/admin">Quản trị</a> / Danh mục</p>
@@ -61,7 +70,11 @@
                                 <td><strong><?= e($category['name']) ?></strong></td>
                                 <td><?= $category['species'] === 'dog' ? 'Chó' : 'Mèo' ?></td>
                                 <td><?= $category['foodType'] === 'dry' ? 'Khô' : 'Ướt' ?></td>
-                                <td><?= $category['isActive'] ? 'Đang hiển thị' : 'Đã ẩn' ?></td>
+                                <td>
+                                    <span class="status-badge <?= $category['isActive'] ? 'status-completed' : 'status-cancelled' ?>">
+                                        <?= $category['isActive'] ? 'Đang bán' : 'Đã ẩn' ?>
+                                    </span>
+                                </td>
                                 <td>
                                     <form method="post" action="/admin/categories/<?= e($category['id']) ?>/toggle">
                                         <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">

@@ -1,3 +1,9 @@
+<?php
+/**
+ * @var array<string,mixed> $order
+ * @var string[] $nextStatuses
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow"><a href="/admin">Quản trị</a> / <a href="/admin/orders">Đơn hàng</a></p>
     <h1>Đơn <?= e($order['order_number']) ?></h1>
@@ -73,7 +79,7 @@
             <p><?= e(payment_status_label((string) $order['payment_status'])) ?> ·
                 <?= e(format_vnd((int) $order['refund']['amount_vnd'])) ?></p>
             <p><?= e($order['refund']['note']) ?></p>
-            <small><?= e($order['refund']['processed_at']) ?> · <?= e($order['refund']['processed_by_name'] ?? 'Admin') ?></small>
+            <small><?= e($order['refund']['processed_at']) ?> · <?= e($order['refund']['processed_by_name'] ?? 'Quản trị viên') ?></small>
         <?php endif; ?>
 
         <?php if ($order['payment_method'] === 'cod'

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
+    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
     <?php
     $headerUser = $_SESSION['user'] ?? null;
     $pendingOrderCount = isset($pendingOrderCount) && is_int($pendingOrderCount)
@@ -102,10 +103,11 @@
             <?php endif; ?>
         </div>
     </header>
-    <main>
+    <main id="main">
         <?php $flash = take_flash(); ?>
         <?php if ($flash !== null): ?>
-            <div class="flash-message flash-<?= e($flash['type'] ?? 'success') ?>" role="status">
+            <div class="flash-message flash-<?= e($flash['type'] ?? 'success') ?>"
+                 role="<?= ($flash['type'] ?? 'success') === 'error' ? 'alert' : 'status' ?>">
                 <?= e($flash['message'] ?? '') ?>
             </div>
         <?php endif; ?>

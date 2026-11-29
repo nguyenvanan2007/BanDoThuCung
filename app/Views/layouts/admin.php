@@ -85,7 +85,8 @@ $adminNavigation = [
             <main class="admin-main" id="admin-main">
                 <?php $flash = take_flash(); ?>
                 <?php if ($flash !== null): ?>
-                    <div class="flash-message flash-<?= e($flash['type'] ?? 'success') ?>" role="status">
+                    <div class="flash-message flash-<?= e($flash['type'] ?? 'success') ?>"
+                         role="<?= ($flash['type'] ?? 'success') === 'error' ? 'alert' : 'status' ?>">
                         <?= e($flash['message'] ?? '') ?>
                     </div>
                 <?php endif; ?>

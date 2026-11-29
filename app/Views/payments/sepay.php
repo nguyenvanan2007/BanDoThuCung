@@ -1,3 +1,14 @@
+<?php
+/**
+ * @var array<string,mixed> $payment
+ * @var string|null $qrImageUrl
+ * @var string|null $transferDescription
+ * @var array<string,string>|null $accountDetails
+ * @var bool $configurationError
+ * @var string $statusUrl
+ * @var string $orderUrl
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow">TPet / Thanh toán</p>
     <h1>Thanh toán qua SePay</h1>

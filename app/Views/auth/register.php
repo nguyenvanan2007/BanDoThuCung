@@ -1,3 +1,10 @@
+<?php
+/**
+ * @var string[] $errors
+ * @var string $name
+ * @var string $email
+ */
+?>
 <section class="auth-panel">
     <p class="eyebrow">TPet / Tài khoản</p>
     <h1>Tạo tài khoản khách hàng</h1>

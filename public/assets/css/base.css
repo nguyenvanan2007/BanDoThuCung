@@ -93,10 +93,38 @@ h1 {
     transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
 }
 
-.button:hover {
+.button:hover:not(.secondary-button):not(.danger-button) {
     transform: translateY(-1px);
     filter: brightness(1.02);
     background: linear-gradient(180deg, #777c83 0%, var(--primary-dark) 100%);
+}
+
+.secondary-button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.02);
+    background: linear-gradient(180deg, #d8dbdf 0%, #c3c7cc 100%);
+}
+
+.danger-button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.02);
+    background: linear-gradient(180deg, #b85c5c 0%, #853b3b 100%);
+}
+
+.skip-link {
+    position: fixed;
+    z-index: 100;
+    top: 0.5rem;
+    left: 0.5rem;
+    transform: translateY(-160%);
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.45rem;
+    color: #fff;
+    background: #22312e;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
 }
 
 .secondary-button {

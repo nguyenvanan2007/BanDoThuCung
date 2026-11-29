@@ -1,3 +1,10 @@
+<?php
+/**
+ * @var int $activeProductCount
+ * @var array<string,mixed> $orderStats
+ * @var int $userCount
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow">TPet / Quản trị</p>
     <h1>Khu quản trị</h1>
@@ -19,6 +26,11 @@
         <span>Đơn chờ xác nhận</span>
         <strong><?= e($orderStats['pendingCount']) ?></strong>
         <a href="/admin/orders">Xử lý đơn hàng</a>
+    </article>
+    <article class="admin-stat-card">
+        <span>Đổi/trả chờ duyệt</span>
+        <strong><?= e($orderStats['pendingReturnCount'] ?? 0) ?></strong>
+        <a href="/admin/orders">Xử lý yêu cầu đổi/trả</a>
     </article>
     <article class="admin-stat-card">
         <span>Tài khoản trong hệ thống</span>

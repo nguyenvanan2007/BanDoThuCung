@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Models\Admin\AdminOrderManager;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\Notification\OrderNotificationMailer;
 use DomainException;
 use PHPMailer\PHPMailer\Exception as MailException;
@@ -323,11 +324,15 @@ final class OrderController extends Controller
 
     private function requireCustomer(): bool
     {
-        if (isset($_SESSION['user']) && is_array($_SESSION['user'])
-            && ($_SESSION['user']['role'] ?? '') === 'customer') {
+        $user = $_SESSION['user'] ?? null;
+        if (is_array($user)
+            && ($user['role'] ?? '') === 'customer'
+            && (string) ($user['id'] ?? '') !== ''
+            && (new User(Database::connection()))->isActiveCustomer((string) $user['id'])) {
             return true;
         }
 
+        unset($_SESSION['user']);
         $_SESSION['_flash'] = [
             'type' => 'error',
             'message' => 'Vui lòng đăng nhập để xem đơn hàng.',

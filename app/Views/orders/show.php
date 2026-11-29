@@ -1,3 +1,12 @@
+<?php
+/**
+ * @var array<string,mixed> $order
+ * @var bool $canCancel
+ * @var bool $canConfirmReceipt
+ * @var bool $canRequestReturn
+ * @var array<string,mixed>|null $returnRequest
+ */
+?>
 <section class="page-heading">
     <p class="eyebrow"><a href="/orders">Đơn hàng của tôi</a> / Chi tiết</p>
     <h1>Đơn <?= e($order['order_number']) ?></h1>
