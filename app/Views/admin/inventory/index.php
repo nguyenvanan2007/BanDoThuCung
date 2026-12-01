@@ -63,7 +63,8 @@
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <form class="admin-inventory-form" method="post" action="/admin/inventory">
+                                <form class="admin-inventory-form" method="post" action="/admin/inventory"
+                                      onsubmit="return confirm('Lưu thay đổi tồn kho này?')">
                                     <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="product_id" value="<?= e($product['productId']) ?>">
                                     <input type="hidden" name="variant_id" value="<?= e($product['variantId'] ?? '') ?>">

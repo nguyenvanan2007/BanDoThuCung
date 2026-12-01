@@ -7,6 +7,20 @@ function e(string|int|float|null $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function login_url(string $next = ''): string
+{
+    $safeNext = $next;
+    if ($safeNext === ''
+        || !str_starts_with($safeNext, '/')
+        || str_starts_with($safeNext, '//')
+        || str_contains($safeNext, '\\')
+        || preg_match('/[\x00-\x1F\x7F]/', $safeNext) === 1) {
+        $safeNext = '/account';
+    }
+
+    return '/login?next=' . rawurlencode($safeNext);
+}
+
 function format_vnd(int $amount): string
 {
     return number_format($amount, 0, ',', '.') . ' ₫';

@@ -4,12 +4,30 @@ declare(strict_types=1);
 
 namespace App\Services\Notification;
 
+use PDOException;
 use PHPMailer\PHPMailer\Exception as MailException;
 use PHPMailer\PHPMailer\PHPMailer;
 use RuntimeException;
 
 final class OrderNotificationMailer
 {
+    public static function attempt(callable $send, string $context): bool
+    {
+        try {
+            $send();
+
+            return true;
+        } catch (MailException | RuntimeException | PDOException $exception) {
+            error_log(sprintf(
+                'Order notification failed (%s): %s',
+                $context,
+                $exception->getMessage()
+            ));
+
+            return false;
+        }
+    }
+
     public function sendOrderConfirmation(array $order): void
     {
         $this->send(

@@ -2,6 +2,7 @@
 /**
  * @var string[] $errors
  * @var string $email
+ * @var string $next
  */
 ?>
 <section class="auth-panel">
@@ -19,6 +20,7 @@
 
     <form class="auth-form" method="post" action="/login">
         <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="next" value="<?= e($next) ?>">
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="190" required value="<?= e($email) ?>">
 
@@ -28,5 +30,5 @@
         <button class="button" type="submit">Đăng nhập</button>
     </form>
 
-    <p class="auth-alternative">Chưa có tài khoản? <a href="/register">Tạo tài khoản</a></p>
+    <p class="auth-alternative">Chưa có tài khoản? <a href="/register?next=<?= e(rawurlencode($next)) ?>">Tạo tài khoản</a></p>
 </section>

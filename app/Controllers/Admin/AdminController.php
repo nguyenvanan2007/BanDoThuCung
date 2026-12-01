@@ -15,7 +15,6 @@ use App\Models\CouponManager;
 use App\Models\User;
 use App\Services\Notification\OrderNotificationMailer;
 use DomainException;
-use PHPMailer\PHPMailer\Exception as MailException;
 use PDOException;
 use RuntimeException;
 
@@ -436,21 +435,14 @@ final class AdminController extends Controller
             $this->redirect('/admin/orders/' . rawurlencode($orderId));
         }
 
-        try {
-            $order = $manager->findById($orderId);
-            if ($order === null) {
-                throw new RuntimeException('Không thể tải đơn hàng vừa cập nhật để gửi email.');
-            }
-            (new OrderNotificationMailer())->sendStatusUpdate($order);
-            $this->flashSuccess('Đã cập nhật trạng thái đơn hàng và gửi email thông báo cho khách.');
-        } catch (MailException | RuntimeException | PDOException $exception) {
-            error_log(sprintf(
-                'Order status email failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $this->flashError('Trạng thái đơn đã được cập nhật nhưng email thông báo chưa gửi được. Vui lòng kiểm tra cấu hình email.');
+        $order = $manager->findById($orderId);
+        if ($order !== null) {
+            OrderNotificationMailer::attempt(
+                static fn () => (new OrderNotificationMailer())->sendStatusUpdate($order),
+                'admin status update ' . $orderId
+            );
         }
+        $this->flashSuccess('Đã cập nhật trạng thái đơn hàng.');
         $this->redirect('/admin/orders/' . rawurlencode($orderId));
     }
 
@@ -476,17 +468,11 @@ final class AdminController extends Controller
         if ($order === null) {
             throw new RuntimeException('Không thể tải đơn hàng vừa ghi nhận thanh toán.');
         }
-        try {
-            (new OrderNotificationMailer())->sendPaymentUpdate($order);
-            $this->flashSuccess('Đã ghi nhận thu tiền COD và gửi email thông báo.');
-        } catch (MailException | RuntimeException $exception) {
-            error_log(sprintf(
-                'COD payment notification failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $this->flashError('Đã ghi nhận thanh toán COD nhưng email thông báo chưa gửi được.');
-        }
+        OrderNotificationMailer::attempt(
+            static fn () => (new OrderNotificationMailer())->sendPaymentUpdate($order),
+            'COD payment ' . $orderId
+        );
+        $this->flashSuccess('Đã ghi nhận thu tiền COD.');
         $this->redirect('/admin/orders/' . rawurlencode($orderId));
     }
 
@@ -516,17 +502,11 @@ final class AdminController extends Controller
         if ($order === null) {
             throw new RuntimeException('Không thể tải đơn hàng vừa hoàn tiền.');
         }
-        try {
-            (new OrderNotificationMailer())->sendRefundUpdate($order);
-            $this->flashSuccess('Đã ghi nhận hoàn tiền và gửi email thông báo.');
-        } catch (MailException | RuntimeException $exception) {
-            error_log(sprintf(
-                'Refund notification failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $this->flashError('Đã ghi nhận hoàn tiền nhưng email thông báo chưa gửi được.');
-        }
+        OrderNotificationMailer::attempt(
+            static fn () => (new OrderNotificationMailer())->sendRefundUpdate($order),
+            'refund ' . $orderId
+        );
+        $this->flashSuccess('Đã ghi nhận hoàn tiền.');
         $this->redirect('/admin/orders/' . rawurlencode($orderId));
     }
 
@@ -625,32 +605,25 @@ final class AdminController extends Controller
     ): void {
         $successMessage = match ($action) {
             'approved' => 'Đã duyệt yêu cầu đổi/trả; đơn chuyển sang trạng thái trả hàng.',
-            'rejected' => 'Đã từ chối yêu cầu đổi/trả và gửi lý do cho khách hàng.',
+            'rejected' => 'Đã từ chối yêu cầu đổi/trả.',
             'received' => 'Đã xác nhận nhận hàng trả và hoàn lại tồn kho.',
             default => 'Đã cập nhật yêu cầu đổi/trả.',
         };
 
-        try {
-            $order = $manager->findById($orderId);
-            if ($order === null) {
-                throw new RuntimeException('Không thể tải đơn hàng để gửi email thông báo đổi/trả.');
-            }
+        $order = $manager->findById($orderId);
+        if ($order !== null) {
             $mailer = new OrderNotificationMailer();
-            match ($action) {
-                'approved' => $mailer->sendReturnDecision($order, true),
-                'rejected' => $mailer->sendReturnDecision($order, false, $reason),
-                'received' => $mailer->sendReturnReceivedNotice($order),
-                default => $mailer->sendStatusUpdate($order),
-            };
-            $this->flashSuccess($successMessage . ' Email thông báo đã được gửi.');
-        } catch (MailException | RuntimeException | PDOException $exception) {
-            error_log(sprintf(
-                'Return request notification failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $this->flashError($successMessage . ' Tuy nhiên email thông báo chưa gửi được.');
+            OrderNotificationMailer::attempt(
+                static fn () => match ($action) {
+                    'approved' => $mailer->sendReturnDecision($order, true),
+                    'rejected' => $mailer->sendReturnDecision($order, false, $reason),
+                    'received' => $mailer->sendReturnReceivedNotice($order),
+                    default => $mailer->sendStatusUpdate($order),
+                },
+                'return update ' . $orderId
+            );
         }
+        $this->flashSuccess($successMessage);
     }
 
     public function inventory(): void
@@ -940,7 +913,7 @@ final class AdminController extends Controller
                 'type' => 'error',
                 'message' => 'Vui lòng đăng nhập tài khoản quản trị.',
             ];
-            $this->redirect('/login');
+            $this->redirect(login_url('/admin'));
         }
 
         if (($user['role'] ?? '') !== 'admin'

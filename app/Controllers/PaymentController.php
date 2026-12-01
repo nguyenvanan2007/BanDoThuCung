@@ -25,7 +25,7 @@ final class PaymentController extends Controller
                 'type' => 'error',
                 'message' => 'Đăng nhập để xem thông tin thanh toán.',
             ];
-            $this->redirect('/login');
+            $this->redirect(login_url('/orders'));
         }
 
         $gateway = new SePayBankTransfer();

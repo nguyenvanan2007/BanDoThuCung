@@ -7,6 +7,7 @@
  * @var int $discount
  * @var string $couponCode
  * @var string[] $errors
+ * @var string|null $couponError
  * @var string $recipientName
  * @var string $phone
  * @var string $address
@@ -39,19 +40,26 @@
         <?php elseif ($isDemoMode): ?>
             <a class="button" href="/cart">Quay lại cập nhật giỏ hàng</a>
         <?php else: ?>
-            <form class="auth-form checkout-form coupon-apply-form" method="get" action="/checkout">
-                <input type="hidden" name="recipient_name" value="<?= e($recipientName) ?>">
-                <input type="hidden" name="phone" value="<?= e($phone) ?>">
-                <input type="hidden" name="address" value="<?= e($address) ?>">
-                <input type="hidden" name="payment_method" value="<?= e($paymentMethod) ?>">
+            <form class="auth-form checkout-form coupon-apply-form" method="post" action="/checkout/coupon"
+                  data-coupon-form>
+                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="recipient_name" data-coupon-field="recipient_name"
+                       value="<?= e($recipientName) ?>">
+                <input type="hidden" name="phone" data-coupon-field="phone" value="<?= e($phone) ?>">
+                <input type="hidden" name="address" data-coupon-field="address" value="<?= e($address) ?>">
+                <input type="hidden" name="payment_method" data-coupon-field="payment_method"
+                       value="<?= e($paymentMethod) ?>">
                 <label for="coupon-code">Mã giảm giá</label>
                 <input id="coupon-code" name="coupon_code" type="text" maxlength="40" value="<?= e($couponCode) ?>">
                 <button class="button secondary-button" type="submit">Áp dụng mã</button>
+                <?php if ($couponError !== null): ?>
+                    <p class="cart-update-error" role="alert"><?= e($couponError) ?></p>
+                <?php endif; ?>
                 <?php if ($couponCode !== ''): ?>
-                    <a class="reset-link" href="/checkout">Bỏ mã giảm giá</a>
+                    <button class="reset-link" type="submit" formaction="/checkout/coupon/clear">Bỏ mã giảm giá</button>
                 <?php endif; ?>
             </form>
-            <form class="auth-form checkout-form" method="post" action="/checkout">
+            <form class="auth-form checkout-form" method="post" action="/checkout" data-checkout-form>
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="coupon_code" value="<?= e($couponCode) ?>">
                 <label for="recipient_name">Tên người nhận</label>
@@ -73,11 +81,13 @@
                             <?= $paymentMethod === 'cod' ? 'checked' : '' ?>>
                         Tiền mặt khi nhận hàng (COD)
                     </label>
-                    <label>
-                        <input type="radio" name="payment_method" value="sepay"
-                            <?= $paymentMethod === 'sepay' ? 'checked' : '' ?>>
-                        Chuyển khoản ngân hàng bằng QR qua SePay
-                    </label>
+                    <?php if ($total !== 0): ?>
+                        <label>
+                            <input type="radio" name="payment_method" value="sepay"
+                                <?= $paymentMethod === 'sepay' ? 'checked' : '' ?>>
+                            Chuyển khoản ngân hàng bằng QR qua SePay
+                        </label>
+                    <?php endif; ?>
                 </fieldset>
                 <p class="form-hint">
                     Nếu chọn chuyển khoản qua SePay, sau khi xác nhận bạn sẽ nhận mã QR để quét bằng ứng dụng ngân hàng.
@@ -123,3 +133,22 @@
         </aside>
     <?php endif; ?>
 </section>
+<script>
+    document.addEventListener('submit', function (event) {
+        const couponForm = event.target.closest('[data-coupon-form]');
+        if (!(couponForm instanceof HTMLFormElement)) {
+            return;
+        }
+        const checkoutForm = document.querySelector('[data-checkout-form]');
+        if (!(checkoutForm instanceof HTMLFormElement)) {
+            return;
+        }
+        const values = new FormData(checkoutForm);
+        couponForm.querySelectorAll('[data-coupon-field]').forEach(function (input) {
+            const value = values.get(input.dataset.couponField);
+            if (typeof value === 'string') {
+                input.value = value;
+            }
+        });
+    });
+</script>

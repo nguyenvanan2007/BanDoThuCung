@@ -22,17 +22,20 @@ final class AuthController extends Controller
             'title' => 'Đăng nhập | TPet',
             'errors' => [],
             'email' => '',
+            'next' => $this->safeNext($this->queryText('next', 200), 'guest'),
         ]);
     }
 
     public function login(): void
     {
+        $next = $this->safeNext($this->postText('next'), 'guest');
         if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
             http_response_code(403);
             $this->render('auth/login', [
                 'title' => 'Đăng nhập | TPet',
                 'errors' => ['Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.'],
                 'email' => '',
+                'next' => $next,
             ]);
             return;
         }
@@ -48,6 +51,7 @@ final class AuthController extends Controller
                 'title' => 'Đăng nhập | TPet',
                 'errors' => ['Email hoặc mật khẩu không chính xác.'],
                 'email' => $email,
+                'next' => $next,
             ]);
             return;
         }
@@ -63,6 +67,7 @@ final class AuthController extends Controller
                         . 'Vui lòng liên hệ abc@gmail.com để kháng cáo.',
                     ],
                     'email' => $email,
+                    'next' => $next,
                 ]);
                 return;
             }
@@ -71,6 +76,7 @@ final class AuthController extends Controller
                 'title' => 'Đăng nhập | TPet',
                 'errors' => ['Email hoặc mật khẩu không chính xác.'],
                 'email' => $email,
+                'next' => $next,
             ]);
             return;
         }
@@ -78,7 +84,7 @@ final class AuthController extends Controller
         session_regenerate_id(true);
         unset($_SESSION['_csrf_token']);
         $_SESSION['user'] = $user;
-        $this->redirect($user['role'] === 'admin' ? '/admin' : '/account');
+        $this->redirect($this->safeNext($next, (string) $user['role']));
     }
 
     public function registerForm(): void
@@ -92,11 +98,13 @@ final class AuthController extends Controller
             'errors' => [],
             'name' => '',
             'email' => '',
+            'next' => $this->safeNext($this->queryText('next', 200), 'guest'),
         ]);
     }
 
     public function register(): void
     {
+        $next = $this->safeNext($this->postText('next'), 'guest');
         if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
             http_response_code(403);
             $this->render('auth/register', [
@@ -104,6 +112,7 @@ final class AuthController extends Controller
                 'errors' => ['Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.'],
                 'name' => '',
                 'email' => '',
+                'next' => $next,
             ]);
             return;
         }
@@ -136,6 +145,7 @@ final class AuthController extends Controller
                 'errors' => $errors,
                 'name' => $name,
                 'email' => $email,
+                'next' => $next,
             ]);
             return;
         }
@@ -146,6 +156,7 @@ final class AuthController extends Controller
                 'errors' => ['Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.'],
                 'name' => $name,
                 'email' => $email,
+                'next' => $next,
             ]);
             return;
         }
@@ -154,7 +165,7 @@ final class AuthController extends Controller
             'type' => 'success',
             'message' => 'Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.',
         ];
-        $this->redirect('/login');
+        $this->redirect(login_url($next));
     }
 
     public function account(): void
@@ -164,7 +175,7 @@ final class AuthController extends Controller
                 'type' => 'error',
                 'message' => 'Vui lòng đăng nhập để xem tài khoản.',
             ];
-            $this->redirect('/login');
+            $this->redirect(login_url('/account'));
         }
 
         if (($_SESSION['user']['role'] ?? '') === 'admin') {
@@ -232,6 +243,35 @@ final class AuthController extends Controller
     private function authenticatedHome(): string
     {
         return ($_SESSION['user']['role'] ?? '') === 'admin' ? '/admin' : '/account';
+    }
+
+    private function safeNext(string $next, string $role): string
+    {
+        $fallback = $role === 'admin' ? '/admin' : '/account';
+        if ($next === ''
+            || !str_starts_with($next, '/')
+            || str_starts_with($next, '//')
+            || str_contains($next, '\\')
+            || preg_match('/[\x00-\x1F\x7F]/', $next) === 1) {
+            return $fallback;
+        }
+
+        $path = (string) parse_url($next, PHP_URL_PATH);
+        if ($path === '' || in_array($path, ['/login', '/register', '/logout'], true)) {
+            return $fallback;
+        }
+        if (str_starts_with($path, '/admin') && $role !== 'admin') {
+            return $fallback;
+        }
+
+        return $next;
+    }
+
+    private function queryText(string $key, int $limit = 200): string
+    {
+        $value = $_GET[$key] ?? '';
+
+        return is_string($value) ? mb_substr(trim($value), 0, $limit) : '';
     }
 
     private function postText(string $key, bool $trim = true): string

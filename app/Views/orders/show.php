@@ -20,6 +20,17 @@
     <p>Trạng thái thanh toán: <?= e(payment_status_label((string) $order['payment_status'])) ?></p>
 </section>
 
+<?php if ($order['payment_method'] === 'sepay'
+    && $order['payment_status'] === 'pending'
+    && !in_array($order['status'], ['cancelled', 'completed', 'returned'], true)
+    && isset($order['payment_reference'])
+    && is_string($order['payment_reference'])
+    && $order['payment_reference'] !== ''): ?>
+    <section class="order-payment-panel">
+        <a class="button" href="/payment/sepay/<?= e($order['payment_reference']) ?>">Tiếp tục thanh toán</a>
+    </section>
+<?php endif; ?>
+
 <?php if ($order['status'] === 'cancelled' && $order['payment_status'] === 'paid'): ?>
     <div class="form-errors" role="alert">
         Giao dịch được xác nhận sau khi đơn đã hủy. Vui lòng liên hệ CSKH để được hướng dẫn hoàn tiền.

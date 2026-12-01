@@ -71,6 +71,7 @@
                 <p class="sepay-payment-status" id="sepay-payment-status" role="status">
                     Đang chờ SePay xác nhận chuyển khoản…
                 </p>
+                <button class="button" id="sepay-recheck-button" type="button">Đã chuyển khoản — kiểm tra lại</button>
             </div>
         </div>
     <?php endif; ?>
@@ -83,6 +84,7 @@
         (() => {
             const statusMessage = document.getElementById('sepay-payment-status');
             const qrFrame = document.querySelector('.sepay-qr-frame');
+            const recheckButton = document.getElementById('sepay-recheck-button');
             const checkStatus = async () => {
                 try {
                     const response = await fetch(<?= json_encode($statusUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, {
@@ -123,6 +125,18 @@
                     window.clearInterval(timer);
                 }
             });
+            if (recheckButton !== null) {
+                recheckButton.addEventListener('click', async () => {
+                    recheckButton.disabled = true;
+                    try {
+                        if (!(await checkStatus())) {
+                            window.clearInterval(timer);
+                        }
+                    } finally {
+                        recheckButton.disabled = false;
+                    }
+                });
+            }
         })();
     </script>
 <?php endif; ?>

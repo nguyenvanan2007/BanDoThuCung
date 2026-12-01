@@ -322,6 +322,34 @@ try {
         exit;
     }
 
+    if (in_array($route, ['/checkout/coupon', '/checkout/coupon/clear'], true)) {
+        if ($method !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            echo '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Phương thức không được hỗ trợ</title>'
+                . '<h1>Phương thức không được hỗ trợ</h1></html>';
+            exit;
+        }
+
+        if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])
+            || ($_SESSION['user']['role'] ?? '') !== 'customer') {
+            $_SESSION['_flash'] = [
+                'type' => 'error',
+                'message' => 'Vui lòng đăng nhập tài khoản khách hàng để thanh toán.',
+            ];
+            header('Location: ' . login_url('/checkout'), true, 303);
+            exit;
+        }
+
+        $checkoutController = new CheckoutController(ProductCatalogFactory::create());
+        if ($route === '/checkout/coupon/clear') {
+            $checkoutController->clearCoupon();
+        } else {
+            $checkoutController->applyCoupon();
+        }
+        exit;
+    }
+
     if ($route === '/checkout') {
         if (!in_array($method, ['GET', 'POST'], true)) {
             http_response_code(405);
@@ -337,7 +365,7 @@ try {
                 'type' => 'error',
                 'message' => 'Vui lòng đăng nhập tài khoản khách hàng để thanh toán.',
             ];
-            header('Location: /login', true, 303);
+            header('Location: ' . login_url('/checkout'), true, 303);
             exit;
         }
 

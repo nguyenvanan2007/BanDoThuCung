@@ -401,12 +401,13 @@ final class AdminOrderManager
         $this->connection->beginTransaction();
         try {
             $statement = $this->connection->prepare(
-                'SELECT total_vnd, payment_status FROM orders WHERE id = :id' . $this->lockClause()
+                'SELECT total_vnd, status, payment_status FROM orders WHERE id = :id' . $this->lockClause()
             );
             $statement->execute(['id' => $orderId]);
             $order = $statement->fetch();
-            if (!is_array($order) || $order['payment_status'] !== 'paid') {
-                throw new DomainException('Chỉ có thể ghi nhận hoàn tiền cho đơn đã thanh toán.');
+            if (!is_array($order) || $order['payment_status'] !== 'paid'
+                || !in_array($order['status'], ['completed', 'returned', 'cancelled'], true)) {
+                throw new DomainException('Chỉ có thể ghi nhận hoàn tiền cho đơn đã thanh toán ở trạng thái hoàn thành, đã trả hàng hoặc đã hủy.');
             }
 
             $refund = $this->connection->prepare(

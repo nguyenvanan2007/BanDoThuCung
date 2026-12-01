@@ -14,8 +14,6 @@ use App\Models\User;
 use App\Services\Notification\OrderNotificationMailer;
 use App\Services\Payment\SePayBankTransfer;
 use DomainException;
-use PHPMailer\PHPMailer\Exception as MailException;
-use PDOException;
 use RuntimeException;
 
 final class CheckoutController extends Controller
@@ -30,7 +28,13 @@ final class CheckoutController extends Controller
             return;
         }
 
-        $couponCode = $this->queryText('coupon_code');
+        $draft = $this->checkoutDraft();
+        $queryCoupon = $this->queryText('coupon_code');
+        if ($queryCoupon !== '') {
+            $draft['coupon_code'] = strtoupper($queryCoupon);
+            $_SESSION['checkout_draft'] = $draft;
+        }
+        $couponCode = $draft['coupon_code'];
         $checkout = $this->checkoutItems($couponCode);
         if ($this->cartQuantities() === []) {
             $_SESSION['_flash'] = [
@@ -40,7 +44,9 @@ final class CheckoutController extends Controller
             $this->redirect('/cart');
         }
 
-        $paymentMethod = $this->queryText('payment_method');
+        $recipientName = $draft['recipient_name'] !== ''
+            ? $draft['recipient_name']
+            : (string) ($_SESSION['user']['name'] ?? '');
         $this->render('checkout/index', [
             'title' => 'Thanh toán | TPet',
             'items' => $checkout['items'],
@@ -50,14 +56,78 @@ final class CheckoutController extends Controller
             'discount' => $checkout['discount'],
             'couponCode' => $couponCode,
             'errors' => $checkout['errors'],
-            'recipientName' => $this->queryText('recipient_name', 100) !== ''
-                ? $this->queryText('recipient_name', 100)
-                : (string) ($_SESSION['user']['name'] ?? ''),
-            'phone' => $this->queryText('phone', 20),
-            'address' => $this->queryText('address', 500),
+            'couponError' => $checkout['couponError'],
+            'recipientName' => $recipientName,
+            'phone' => $draft['phone'],
+            'address' => $draft['address'],
             'isDemoMode' => $this->catalog->isDemoMode(),
-            'paymentMethod' => in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : 'cod',
+            'paymentMethod' => $draft['payment_method'],
         ]);
+    }
+
+    public function applyCoupon(): void
+    {
+        if (!$this->requireCustomer()) {
+            return;
+        }
+        if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            $_SESSION['_flash'] = [
+                'type' => 'error',
+                'message' => 'Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.',
+            ];
+            $this->redirect('/checkout');
+        }
+        if ($this->cartQuantities() === []) {
+            $_SESSION['_flash'] = [
+                'type' => 'error',
+                'message' => 'Giỏ hàng đang trống.',
+            ];
+            $this->redirect('/cart');
+        }
+
+        $draft = $this->postCheckoutDraft();
+        $_SESSION['checkout_draft'] = $draft;
+        $checkout = $this->checkoutItems($draft['coupon_code']);
+        if ($checkout['couponError'] !== null) {
+            $_SESSION['_flash'] = [
+                'type' => 'error',
+                'message' => $checkout['couponError'],
+            ];
+        } elseif ($draft['coupon_code'] === '') {
+            $_SESSION['_flash'] = [
+                'type' => 'success',
+                'message' => 'Đã bỏ mã giảm giá.',
+            ];
+        } else {
+            $_SESSION['_flash'] = [
+                'type' => 'success',
+                'message' => 'Mã giảm giá đã được áp dụng.',
+            ];
+        }
+        $this->redirect('/checkout');
+    }
+
+    public function clearCoupon(): void
+    {
+        if (!$this->requireCustomer()) {
+            return;
+        }
+        if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            $_SESSION['_flash'] = [
+                'type' => 'error',
+                'message' => 'Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.',
+            ];
+            $this->redirect('/checkout');
+        }
+
+        $draft = $this->postCheckoutDraft();
+        $draft['coupon_code'] = '';
+        $_SESSION['checkout_draft'] = $draft;
+        $_SESSION['_flash'] = [
+            'type' => 'success',
+            'message' => 'Đã bỏ mã giảm giá.',
+        ];
+        $this->redirect('/checkout');
     }
 
     public function submit(): void
@@ -75,18 +145,22 @@ final class CheckoutController extends Controller
             return;
         }
 
-        $recipientName = trim($this->postText('recipient_name'));
-        $phone = trim($this->postText('phone'));
-        $address = trim($this->postText('address'));
-        $paymentMethod = $this->postText('payment_method');
-        $paymentMethod = in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : '';
-        $couponCode = strtoupper(trim($this->postText('coupon_code')));
+        $draft = $this->postCheckoutDraft();
+        $_SESSION['checkout_draft'] = $draft;
+        $recipientName = $draft['recipient_name'];
+        $phone = $draft['phone'];
+        $address = $draft['address'];
+        $paymentMethod = $draft['payment_method'];
+        $couponCode = $draft['coupon_code'];
         $errors = $this->validateShippingDetails($recipientName, $phone, $address);
         $checkout = $this->checkoutItems($couponCode);
         $errors = array_merge($errors, $checkout['errors']);
+        if ($checkout['couponError'] !== null) {
+            $errors[] = $checkout['couponError'];
+        }
 
-        if ($paymentMethod === '') {
-            $errors[] = 'Vui lòng chọn phương thức thanh toán hợp lệ.';
+        if (in_array($paymentMethod, ['', 'sepay'], true) && $checkout['total'] === 0) {
+            $errors[] = 'Tổng tiền thanh toán là 0 ₫; vui lòng chọn thanh toán khi nhận hàng.';
         }
         if ($this->catalog->isDemoMode()) {
             $errors[] = 'Chế độ dữ liệu minh họa không thể tạo đơn hàng thật.';
@@ -110,7 +184,8 @@ final class CheckoutController extends Controller
                 'total' => $checkout['total'],
                 'discount' => $checkout['discount'],
                 'couponCode' => $couponCode,
-                'errors' => $errors,
+                'errors' => array_values(array_unique($errors)),
+                'couponError' => $checkout['couponError'],
                 'recipientName' => $recipientName,
                 'phone' => $phone,
                 'address' => $address,
@@ -145,10 +220,11 @@ final class CheckoutController extends Controller
                 'items' => $checkout['items'],
                 'subtotal' => $checkout['subtotal'],
                 'shippingFee' => $checkout['shippingFee'],
-                'total' => null,
+                'total' => $checkout['total'],
                 'discount' => $checkout['discount'],
                 'couponCode' => $couponCode,
                 'errors' => array_values(array_unique($checkout['errors'])),
+                'couponError' => $checkout['couponError'],
                 'recipientName' => $recipientName,
                 'phone' => $phone,
                 'address' => $address,
@@ -158,6 +234,7 @@ final class CheckoutController extends Controller
             return;
         }
 
+        unset($_SESSION['checkout_draft']);
         $_SESSION['cart_items'] = [];
         if ($paymentMethod === 'sepay' && $paymentReference !== null) {
             $paymentManager = new PaymentManager(Database::connection(), $gateway);
@@ -170,43 +247,24 @@ final class CheckoutController extends Controller
             if ($paymentRequest === null || $order === null) {
                 throw new RuntimeException('Không thể tải thông tin thanh toán SePay vừa tạo.');
             }
-            try {
-                (new OrderNotificationMailer())->sendOrderConfirmation($order);
-            } catch (MailException | RuntimeException | PDOException $exception) {
-                error_log(sprintf(
-                    'Order confirmation email failed for order %s (%s).',
-                    $orderId,
-                    get_class($exception)
-                ));
-                $_SESSION['_flash'] = [
-                    'type' => 'error',
-                    'message' => 'Đơn hàng đã được tạo nhưng email xác nhận chưa gửi được.',
-                ];
-            }
+            OrderNotificationMailer::attempt(
+                static fn () => (new OrderNotificationMailer())->sendOrderConfirmation($order),
+                'order confirmation ' . $orderId
+            );
             $this->redirect('/payment/sepay/' . rawurlencode($paymentReference));
         }
 
-        try {
-            $order = $orderModel->findForCustomer($userId, $orderId);
-            if ($order === null) {
-                throw new RuntimeException('Không thể tải đơn hàng vừa tạo để gửi email.');
-            }
-            (new OrderNotificationMailer())->sendOrderConfirmation($order);
-            $_SESSION['_flash'] = [
-                'type' => 'success',
-                'message' => 'Đặt hàng thành công. Email xác nhận đã được gửi; đơn hàng sẽ thanh toán khi nhận hàng (COD).',
-            ];
-        } catch (MailException | RuntimeException | PDOException $exception) {
-            error_log(sprintf(
-                'Order confirmation email failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $_SESSION['_flash'] = [
-                'type' => 'error',
-                'message' => 'Đơn hàng đã được tạo nhưng email xác nhận chưa gửi được. Vui lòng kiểm tra cấu hình email hoặc liên hệ CSKH.',
-            ];
+        $order = $orderModel->findForCustomer($userId, $orderId);
+        if ($order !== null) {
+            OrderNotificationMailer::attempt(
+                static fn () => (new OrderNotificationMailer())->sendOrderConfirmation($order),
+                'order confirmation ' . $orderId
+            );
         }
+        $_SESSION['_flash'] = [
+            'type' => 'success',
+            'message' => 'Đặt hàng thành công. Đơn hàng sẽ được xử lý sớm.',
+        ];
         $this->redirect('/orders/' . $orderId);
     }
 
@@ -225,7 +283,7 @@ final class CheckoutController extends Controller
             'type' => 'error',
             'message' => 'Vui lòng đăng nhập tài khoản khách hàng để thanh toán.',
         ];
-        $this->redirect('/login');
+        $this->redirect(login_url('/checkout'));
     }
 
     private function checkoutItems(string $couponCode = ''): array
@@ -286,14 +344,12 @@ final class CheckoutController extends Controller
 
         $shippingFee = $this->shippingFee();
         $couponQuote = (new CouponManager(Database::connection()))->quote($couponCode, $subtotal);
-        if ($couponQuote['error'] !== null) {
-            $errors[] = $couponQuote['error'];
-        }
+        $couponError = $couponQuote['error'];
         $discount = (int) $couponQuote['discount'];
         $total = null;
         if ($subtotal > PHP_INT_MAX - $shippingFee) {
             $errors[] = 'Tổng tiền sau phí giao hàng vượt quá giới hạn.';
-        } elseif ($errors === []) {
+        } else {
             $total = max(0, $subtotal + $shippingFee - $discount);
         }
 
@@ -304,7 +360,46 @@ final class CheckoutController extends Controller
             'discount' => $discount,
             'total' => $total,
             'errors' => array_values(array_unique($errors)),
+            'couponError' => $couponError,
         ];
+    }
+
+    private function checkoutDraft(): array
+    {
+        $draft = $_SESSION['checkout_draft'] ?? [];
+        if (!is_array($draft)) {
+            $draft = [];
+        }
+
+        $paymentMethod = $this->draftText($draft, 'payment_method');
+
+        return [
+            'recipient_name' => mb_substr($this->draftText($draft, 'recipient_name'), 0, 100),
+            'phone' => mb_substr($this->draftText($draft, 'phone'), 0, 20),
+            'address' => mb_substr($this->draftText($draft, 'address'), 0, 500),
+            'payment_method' => in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : 'cod',
+            'coupon_code' => strtoupper(mb_substr($this->draftText($draft, 'coupon_code'), 0, 40)),
+        ];
+    }
+
+    private function postCheckoutDraft(): array
+    {
+        $paymentMethod = trim($this->postText('payment_method'));
+
+        return [
+            'recipient_name' => mb_substr(trim($this->postText('recipient_name')), 0, 100),
+            'phone' => mb_substr(trim($this->postText('phone')), 0, 20),
+            'address' => mb_substr(trim($this->postText('address')), 0, 500),
+            'payment_method' => in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : 'cod',
+            'coupon_code' => strtoupper(mb_substr(trim($this->postText('coupon_code')), 0, 40)),
+        ];
+    }
+
+    private function draftText(array $draft, string $key): string
+    {
+        $value = $draft[$key] ?? '';
+
+        return is_string($value) ? trim($value) : '';
     }
 
     private function cartQuantities(): array

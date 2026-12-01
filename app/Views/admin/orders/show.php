@@ -85,14 +85,17 @@
         <?php if ($order['payment_method'] === 'cod'
             && $order['payment_status'] === 'unpaid'
             && in_array($order['status'], ['shipping', 'delivered', 'completed'], true)): ?>
-            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/cod-paid">
+            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/cod-paid"
+                  onsubmit="return confirm('Xác nhận đã thu tiền COD cho đơn hàng này?')">
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                 <button class="button" type="submit">Ghi nhận đã thu tiền COD</button>
             </form>
         <?php endif; ?>
 
-        <?php if ($order['payment_status'] === 'paid'): ?>
-            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/refund">
+        <?php if ($order['payment_status'] === 'paid'
+            && in_array($order['status'], ['completed', 'returned', 'cancelled'], true)): ?>
+            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/refund"
+                  onsubmit="return confirm('Ghi nhận đã hoàn tiền cho đơn hàng này?')">
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                 <p>Thực hiện hoàn tiền trên cổng thanh toán trước, sau đó ghi nhận kết quả tại đây.</p>
                 <label for="refund-note">Ghi chú / mã giao dịch hoàn tiền</label>
@@ -121,12 +124,14 @@
 
                 <?php if ($returnRequest['status'] === 'pending'): ?>
                     <form class="admin-status-form" method="post"
-                          action="/admin/orders/<?= e($order['id']) ?>/return/approve">
+                          action="/admin/orders/<?= e($order['id']) ?>/return/approve"
+                          onsubmit="return confirm('Duyệt yêu cầu đổi/trả hàng này?')">
                         <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                         <button class="button" type="submit">Duyệt đổi/trả</button>
                     </form>
                     <form class="admin-status-form" method="post"
-                          action="/admin/orders/<?= e($order['id']) ?>/return/reject">
+                          action="/admin/orders/<?= e($order['id']) ?>/return/reject"
+                          onsubmit="return confirm('Từ chối yêu cầu đổi/trả hàng này?')">
                         <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                         <label for="reject-reason">Lý do từ chối (bắt buộc)</label>
                         <textarea id="reject-reason" name="reason" rows="3" minlength="3" maxlength="500" required></textarea>
@@ -136,7 +141,8 @@
 
                 <?php if ($returnRequest['status'] === 'approved' && $order['status'] === 'returning'): ?>
                     <form class="admin-status-form" method="post"
-                          action="/admin/orders/<?= e($order['id']) ?>/return/received">
+                          action="/admin/orders/<?= e($order['id']) ?>/return/received"
+                          onsubmit="return confirm('Xác nhận đã nhận hàng trả cho đơn hàng này?')">
                         <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                         <label for="received-note">Ghi chú nhận hàng trả</label>
                         <input id="received-note" name="note" type="text" maxlength="500">
@@ -147,7 +153,8 @@
         <?php endif; ?>
 
         <?php if ($nextStatuses !== []): ?>
-            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/status">
+            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/status"
+                  onsubmit="return confirm('Cập nhật trạng thái đơn hàng này?')">
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
                 <label for="status">Cập nhật trạng thái</label>
                 <select id="status" name="status" required>

@@ -11,9 +11,6 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\Notification\OrderNotificationMailer;
 use DomainException;
-use PHPMailer\PHPMailer\Exception as MailException;
-use PDOException;
-use RuntimeException;
 
 final class OrderController extends Controller
 {
@@ -101,21 +98,14 @@ final class OrderController extends Controller
             $this->redirect('/orders/' . rawurlencode($orderId));
         }
 
-        try {
-            $updatedOrder = $orderModel->findForCustomer($userId, $orderId);
-            if ($updatedOrder === null) {
-                throw new RuntimeException('Không thể tải đơn hàng vừa hủy để gửi email.');
-            }
-            (new OrderNotificationMailer())->sendStatusUpdate($updatedOrder);
-            $this->flashSuccess('Đã hủy đơn hàng và gửi email thông báo.');
-        } catch (MailException | RuntimeException | PDOException $exception) {
-            error_log(sprintf(
-                'Customer cancellation email failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $this->flashError('Đơn hàng đã được hủy nhưng email thông báo chưa gửi được. Vui lòng kiểm tra cấu hình email.');
+        $updatedOrder = $orderModel->findForCustomer($userId, $orderId);
+        if ($updatedOrder !== null) {
+            OrderNotificationMailer::attempt(
+                static fn () => (new OrderNotificationMailer())->sendStatusUpdate($updatedOrder),
+                'customer cancellation ' . $orderId
+            );
         }
+        $this->flashSuccess('Đã hủy đơn hàng.');
 
         $this->redirect('/orders/' . rawurlencode($orderId));
     }
@@ -226,25 +216,18 @@ final class OrderController extends Controller
         string $successMessage,
         string $notification = 'status'
     ): void {
-        try {
-            $order = $orderModel->findForCustomer($userId, $orderId);
-            if ($order === null) {
-                throw new RuntimeException('Không thể tải đơn hàng vừa cập nhật để gửi email.');
-            }
+        $order = $orderModel->findForCustomer($userId, $orderId);
+        if ($order !== null) {
             $mailer = new OrderNotificationMailer();
-            match ($notification) {
-                'return_request' => $mailer->sendReturnRequestNotice($order),
-                default => $mailer->sendStatusUpdate($order),
-            };
-            $this->flashSuccess($successMessage . ' Email thông báo đã được gửi.');
-        } catch (MailException | RuntimeException | PDOException $exception) {
-            error_log(sprintf(
-                'Customer order action email failed for order %s (%s).',
-                $orderId,
-                get_class($exception)
-            ));
-            $this->flashError($successMessage . ' Tuy nhiên email thông báo chưa gửi được.');
+            OrderNotificationMailer::attempt(
+                static fn () => match ($notification) {
+                    'return_request' => $mailer->sendReturnRequestNotice($order),
+                    default => $mailer->sendStatusUpdate($order),
+                },
+                'customer order action ' . $orderId
+            );
         }
+        $this->flashSuccess($successMessage);
     }
 
     private function storeUploadedReturnImage(): array
@@ -337,7 +320,8 @@ final class OrderController extends Controller
             'type' => 'error',
             'message' => 'Vui lòng đăng nhập để xem đơn hàng.',
         ];
-        $this->redirect('/login');
+        $next = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/orders';
+        $this->redirect(login_url($next));
     }
 
     private function flashSuccess(string $message): void
