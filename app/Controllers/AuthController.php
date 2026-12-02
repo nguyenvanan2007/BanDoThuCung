@@ -170,22 +170,58 @@ final class AuthController extends Controller
 
     public function account(): void
     {
-        if (!$this->isAuthenticated()) {
-            $_SESSION['_flash'] = [
-                'type' => 'error',
-                'message' => 'Vui lòng đăng nhập để xem tài khoản.',
-            ];
-            $this->redirect(login_url('/account'));
+        $this->requireAuthentication();
+
+        $this->renderAccount([]);
+    }
+
+    public function updatePassword(): void
+    {
+        $this->requireAuthentication();
+
+        if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            http_response_code(403);
+            $this->renderAccount(['Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.']);
+            return;
         }
 
-        if (($_SESSION['user']['role'] ?? '') === 'admin') {
-            $this->redirect('/admin');
+        $currentPassword = $this->postText('current_password', false);
+        $newPassword = $this->postText('new_password', false);
+        $passwordConfirmation = $this->postText('new_password_confirmation', false);
+        $errors = [];
+
+        if ($currentPassword === '') {
+            $errors[] = 'Vui lòng nhập mật khẩu hiện tại.';
+        }
+        if (strlen($newPassword) < 10 || strlen($newPassword) > 72) {
+            $errors[] = 'Mật khẩu mới cần dài từ 10 đến 72 byte.';
+        }
+        if ($newPassword !== $passwordConfirmation) {
+            $errors[] = 'Mật khẩu mới xác nhận chưa khớp.';
+        }
+        if ($newPassword !== '' && $newPassword === $currentPassword) {
+            $errors[] = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
         }
 
-        $this->render('auth/account', [
-            'title' => 'Tài khoản | TPet',
-            'user' => $_SESSION['user'],
-        ]);
+        if ($errors !== []) {
+            $this->renderAccount($errors);
+            return;
+        }
+
+        if (!$this->users()->changePassword(
+            (string) $_SESSION['user']['id'],
+            $currentPassword,
+            $newPassword
+        )) {
+            $this->renderAccount(['Mật khẩu hiện tại không chính xác hoặc tài khoản không còn hoạt động.']);
+            return;
+        }
+
+        $_SESSION['_flash'] = [
+            'type' => 'success',
+            'message' => 'Mật khẩu đã được cập nhật.',
+        ];
+        $this->redirect('/account');
     }
 
     public function logout(): void
@@ -199,7 +235,12 @@ final class AuthController extends Controller
             return;
         }
 
-        unset($_SESSION['user'], $_SESSION['_csrf_token']);
+        unset(
+            $_SESSION['user'],
+            $_SESSION['_csrf_token'],
+            $_SESSION['cart_items'],
+            $_SESSION['checkout_draft']
+        );
         session_regenerate_id(true);
         $_SESSION['_flash'] = [
             'type' => 'success',
@@ -215,6 +256,29 @@ final class AuthController extends Controller
         }
 
         return $this->users;
+    }
+
+    private function renderAccount(array $errors): void
+    {
+        header('Cache-Control: no-store, private');
+        $this->render('auth/account', [
+            'title' => 'Tài khoản | TPet',
+            'user' => $_SESSION['user'],
+            'errors' => $errors,
+        ]);
+    }
+
+    private function requireAuthentication(): void
+    {
+        if ($this->isAuthenticated()) {
+            return;
+        }
+
+        $_SESSION['_flash'] = [
+            'type' => 'error',
+            'message' => 'Vui lòng đăng nhập để xem tài khoản.',
+        ];
+        $this->redirect(login_url('/account'));
     }
 
     private function isAuthenticated(): bool

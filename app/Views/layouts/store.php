@@ -71,6 +71,7 @@
                             </span>
                         <?php endif; ?>
                     </a>
+                    <a href="/account">Tài khoản</a>
                     <a href="/admin/categories">Danh mục</a>
                     <a href="/admin/inventory">Kho</a>
                     <a href="/admin/coupons">Mã giảm giá</a>

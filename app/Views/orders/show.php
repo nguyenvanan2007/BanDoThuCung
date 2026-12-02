@@ -61,7 +61,7 @@
             </label>
             <button class="button" type="submit">Xác nhận đã nhận hàng</button>
         </form>
-        <p>Đơn chỉ được hoàn tất và tính vào doanh thu sau khi bạn xác nhận nhận hàng.</p>
+        <p>Bạn có thể xác nhận ngay. Nếu chưa xác nhận, đơn sẽ tự hoàn tất sau 24 giờ kể từ khi chuyển sang đã giao, trừ khi có yêu cầu đổi/trả đang chờ xử lý.</p>
     </section>
 <?php endif; ?>
 

@@ -71,6 +71,35 @@ final class User
         ];
     }
 
+    public function changePassword(string $userId, string $currentPassword, string $newPassword): bool
+    {
+        $statement = $this->connection->prepare(
+            'SELECT password_hash FROM users WHERE id = :id AND is_active = :is_active LIMIT 1'
+        );
+        $statement->execute([
+            'id' => $userId,
+            'is_active' => 1,
+        ]);
+        $passwordHash = $statement->fetchColumn();
+
+        if (!is_string($passwordHash) || !password_verify($currentPassword, $passwordHash)) {
+            return false;
+        }
+
+        $update = $this->connection->prepare(
+            'UPDATE users SET password_hash = :password_hash'
+            . ' WHERE id = :id AND password_hash = :current_hash AND is_active = :is_active'
+        );
+        $update->execute([
+            'password_hash' => password_hash($newPassword, PASSWORD_DEFAULT),
+            'id' => $userId,
+            'current_hash' => $passwordHash,
+            'is_active' => 1,
+        ]);
+
+        return $update->rowCount() === 1;
+    }
+
     public function authenticateSuspended(string $email, string $password): bool
     {
         $statement = $this->connection->prepare(

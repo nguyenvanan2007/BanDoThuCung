@@ -177,6 +177,32 @@ final class AdminOrderManager
         return $this->updateStatus($orderId, 'completed', $customerUserId, $customerUserId);
     }
 
+    public function autoCompleteDeliveredOrders(): int
+    {
+        $statement = $this->connection->query(
+            "SELECT o.id FROM orders o"
+            . " INNER JOIN order_status_history h ON h.order_id = o.id"
+            . " WHERE o.status = 'delivered' AND NOT EXISTS ("
+            . " SELECT 1 FROM order_return_requests r WHERE r.order_id = o.id AND r.status = 'pending'"
+            . ' )'
+            . ' GROUP BY o.id'
+            . ' HAVING MAX(h.id) = MAX(CASE'
+            . " WHEN h.status = 'delivered' AND h.created_at <= DATE_SUB(NOW(), INTERVAL 1 DAY)"
+            . ' THEN h.id ELSE 0 END)'
+            . ' ORDER BY o.id ASC LIMIT 100'
+        );
+        $orderIds = $statement->fetchAll(PDO::FETCH_COLUMN);
+        $completedCount = 0;
+
+        foreach ($orderIds as $orderId) {
+            if ($this->autoCompleteDeliveredOrder((string) $orderId)) {
+                $completedCount++;
+            }
+        }
+
+        return $completedCount;
+    }
+
     public function createReturnRequest(
         string $orderId,
         string $customerUserId,
@@ -521,7 +547,59 @@ final class AdminOrderManager
         }
     }
 
-    private function setOrderStatus(string $orderId, string $nextStatus, string $changedByUserId): void
+    private function autoCompleteDeliveredOrder(string $orderId): bool
+    {
+        $this->connection->beginTransaction();
+
+        try {
+            $lockClause = $this->lockClause();
+            $orderStatement = $this->connection->prepare(
+                'SELECT status, payment_method, payment_status FROM orders WHERE id = :id' . $lockClause
+            );
+            $orderStatement->execute(['id' => $orderId]);
+            $order = $orderStatement->fetch();
+            if (!\is_array($order) || $order['status'] !== 'delivered'
+                || $order['payment_status'] === 'refunded'
+                || (\in_array($order['payment_method'], ['sepay', 'legacy_online'], true)
+                    && $order['payment_status'] !== 'paid')) {
+                $this->connection->commit();
+                return false;
+            }
+
+            $historyStatement = $this->connection->prepare(
+                'SELECT status, created_at <= DATE_SUB(NOW(), INTERVAL 1 DAY) AS is_due'
+                . ' FROM order_status_history WHERE order_id = :order_id'
+                . ' ORDER BY id DESC LIMIT 1' . $lockClause
+            );
+            $historyStatement->execute(['order_id' => $orderId]);
+            $latestHistory = $historyStatement->fetch();
+            if (!\is_array($latestHistory) || $latestHistory['status'] !== 'delivered'
+                || (int) $latestHistory['is_due'] !== 1) {
+                $this->connection->commit();
+                return false;
+            }
+
+            $returnStatement = $this->connection->prepare(
+                "SELECT id FROM order_return_requests WHERE order_id = :order_id AND status = 'pending'"
+                . ' LIMIT 1' . $lockClause
+            );
+            $returnStatement->execute(['order_id' => $orderId]);
+            if ($returnStatement->fetchColumn() !== false) {
+                $this->connection->commit();
+                return false;
+            }
+
+            $this->setOrderStatus($orderId, 'completed', null);
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+    }
+
+    private function setOrderStatus(string $orderId, string $nextStatus, ?string $changedByUserId): void
     {
         $update = $this->connection->prepare(
             'UPDATE orders SET status = :status,'

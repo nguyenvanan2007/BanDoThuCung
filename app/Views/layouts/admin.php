@@ -16,6 +16,7 @@ $adminNavigation = [
     ['href' => '/admin/inventory', 'label' => 'Kho hàng'],
     ['href' => '/admin/coupons', 'label' => 'Mã giảm giá'],
     ['href' => '/admin/users', 'label' => 'Tài khoản'],
+    ['href' => '/account', 'label' => 'Hồ sơ cá nhân'],
     ['href' => '/admin/reports', 'label' => 'Báo cáo'],
 ];
 ?>

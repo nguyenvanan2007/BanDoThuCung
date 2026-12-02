@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Database;
 use App\Models\ProductCatalogInterface;
+use App\Models\User;
 
 final class CartController extends Controller
 {
@@ -15,6 +17,9 @@ final class CartController extends Controller
 
     public function index(): void
     {
+        $this->requireCustomer();
+        header('Cache-Control: no-store, private');
+
         $cart = $this->cartItems();
         $items = [];
         $total = 0;
@@ -291,6 +296,32 @@ final class CartController extends Controller
         }
 
         return $validItems;
+    }
+
+    private function requireCustomer(): void
+    {
+        $user = $_SESSION['user'] ?? null;
+        $userId = is_array($user) ? (string) ($user['id'] ?? '') : '';
+        if (is_array($user)
+            && ($user['role'] ?? '') === 'customer'
+            && $userId !== ''
+            && (new User(Database::connection()))->isActiveCustomer($userId)) {
+            return;
+        }
+
+        if (is_array($user)
+            && ($user['role'] ?? '') === 'admin'
+            && $userId !== ''
+            && (new User(Database::connection()))->isActiveAdministrator($userId)) {
+            $this->redirect('/admin');
+        }
+
+        unset($_SESSION['user']);
+        $_SESSION['_flash'] = [
+            'type' => 'error',
+            'message' => 'Vui lòng đăng nhập bằng tài khoản khách hàng để xem giỏ hàng.',
+        ];
+        $this->redirect(login_url('/cart'));
     }
 
     private function makeCartKey(string $productId, ?string $variantId): string

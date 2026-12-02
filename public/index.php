@@ -454,7 +454,7 @@ try {
         exit;
     }
 
-    if (in_array($route, ['/login', '/register', '/logout', '/account'], true)) {
+    if (in_array($route, ['/login', '/register', '/logout', '/account', '/account/password'], true)) {
         $authController = new AuthController();
 
         if ($route === '/login' && $method === 'GET') {
@@ -487,8 +487,15 @@ try {
             exit;
         }
 
+        if ($route === '/account/password' && $method === 'POST') {
+            $authController->updatePassword();
+            exit;
+        }
+
         http_response_code(405);
-        header('Allow: ' . ($route === '/logout' ? 'POST' : ($route === '/account' ? 'GET' : 'GET, POST')));
+        header('Allow: ' . (in_array($route, ['/logout', '/account/password'], true)
+            ? 'POST'
+            : ($route === '/account' ? 'GET' : 'GET, POST')));
         echo '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Phương thức không được hỗ trợ</title>'
             . '<h1>Phương thức không được hỗ trợ</h1></html>';
         exit;
