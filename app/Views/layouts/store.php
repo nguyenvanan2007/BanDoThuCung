@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="/assets/css/base.css">
     <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body>
+<body class="storefront">
+    <div class="store-snowfall" aria-hidden="true"></div>
     <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
     <?php
     $headerUser = $_SESSION['user'] ?? null;
@@ -231,6 +232,85 @@
             </div>
         </div>
     </footer>
+    <div class="support-widget" data-support-widget>
+        <section
+            class="support-chat-panel"
+            id="support-chat-panel"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="support-chat-title"
+            hidden
+        >
+            <header class="support-chat-header">
+                <div>
+                    <p class="support-chat-eyebrow">TPet hỗ trợ · giao diện minh họa</p>
+                    <h2 id="support-chat-title" data-support-title>Messenger</h2>
+                </div>
+                <button class="support-chat-close" type="button" data-support-close aria-label="Đóng cửa sổ chat">
+                    ×
+                </button>
+            </header>
+            <div class="support-chat-messages" data-support-messages aria-live="polite" aria-relevant="additions text">
+                <p class="support-chat-message support-chat-message-incoming" data-support-greeting>
+                    Xin chào! Bạn cần hỗ trợ gì? Hãy dùng Zalo để liên hệ cửa hàng thật.
+                </p>
+            </div>
+            <form class="support-chat-form" data-support-form>
+                <label for="support-chat-input">Nhập tin nhắn</label>
+                <div class="support-chat-input-row">
+                    <input
+                        id="support-chat-input"
+                        name="message"
+                        type="text"
+                        maxlength="300"
+                        autocomplete="off"
+                        placeholder="Viết tin nhắn..."
+                        required
+                    >
+                    <button type="submit">Gửi</button>
+                </div>
+            </form>
+            <a
+                class="support-chat-real-link"
+                href="https://zalo.me/0977365366"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Mở Zalo để liên hệ cửa hàng
+            </a>
+        </section>
+        <div class="support-chat-buttons" aria-label="Kênh hỗ trợ">
+            <button
+                class="support-channel-button support-channel-messenger"
+                type="button"
+                data-support-open="messenger"
+                aria-controls="support-chat-panel"
+                aria-expanded="false"
+                aria-label="Mở chat Messenger mô phỏng"
+                title="Messenger"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
+                    <path class="support-channel-mark" d="m6.8 14.2 4.1-4.4 2.5 2 3.8-2-4.1 4.4-2.5-2-3.8 2Z" />
+                </svg>
+            </button>
+            <button
+                class="support-channel-button support-channel-zalo"
+                type="button"
+                data-support-open="zalo"
+                aria-controls="support-chat-panel"
+                aria-expanded="false"
+                aria-label="Mở chat Zalo mô phỏng"
+                title="Zalo"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
+                    <path class="support-channel-mark" d="M7.5 8h8.8l-5.5 7h5.7M7.5 15h2.1" />
+                </svg>
+            </button>
+        </div>
+    </div>
     <script src="/assets/js/cart.js" defer></script>
+    <script src="/assets/js/support-chat.js" defer></script>
 </body>
 </html>

@@ -14,9 +14,6 @@ $roleLabel = match ((string) ($user['role'] ?? '')) {
     <h1>Xin chào, <?= e($user['name']) ?></h1>
     <p class="page-description">Email tài khoản: <?= e($user['email']) ?></p>
     <p>Vai trò: <strong><?= e($roleLabel) ?></strong></p>
-    <p><?= ($user['role'] ?? '') === 'admin'
-        ? 'Quản lý cửa hàng hoặc cập nhật bảo mật tài khoản.'
-        : 'Quản lý đơn hàng hoặc tiếp tục mua sắm tại cửa hàng.' ?></p>
 
     <h2>Đổi mật khẩu</h2>
     <p>Mật khẩu hiện tại không được hiển thị. Hãy xác minh mật khẩu hiện tại để đặt mật khẩu mới.</p>

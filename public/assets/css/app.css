@@ -25,6 +25,24 @@ body.quick-cart-open {
     box-shadow: 0 2px 12px rgb(40 43 47 / 4%);
 }
 
+body.storefront {
+    --bg-soft: #edf7fb;
+    --panel-soft: #f8fcfe;
+    --border: #d7e9f1;
+    --border-hover: #55a6ca;
+    --primary: #2a83a8;
+    --primary-dark: #1b607d;
+    --primary-soft: #e3f2f8;
+    --cart-accent: #2584a9;
+    --cart-accent-dark: #1b6685;
+    --cart-accent-soft: #e9f6fb;
+    --text-soft: #5e7783;
+    --shadow-soft: 0 10px 24px rgb(31 91 117 / 9%);
+    --shadow-card: 0 16px 34px rgb(31 91 117 / 12%);
+    isolation: isolate;
+    background: linear-gradient(180deg, #fbfeff 0%, var(--bg-soft) 100%);
+}
+
 .site-nav {
     display: flex;
     gap: 0.5rem;
@@ -1593,19 +1611,19 @@ main > .form-errors {
 .site-footer {
     display: block;
     padding: 0;
-    border-top: 1px solid #e0e2e5;
-    color: #686e75;
-    background: #f8f8f9;
+    border-top: 1px solid var(--border);
+    color: var(--text-soft);
+    background: var(--panel-soft);
     font-size: 0.9rem;
 }
 
 .footer-highlights,
 .footer-bottom {
-    background: #f1f2f3;
+    background: var(--bg-soft);
 }
 
 .footer-highlights {
-    border-bottom: 1px solid #e0e2e5;
+    border-bottom: 1px solid var(--border);
 }
 
 .footer-container {
@@ -1633,8 +1651,8 @@ main > .form-errors {
     flex: 0 0 2.8rem;
     place-items: center;
     border-radius: 50%;
-    color: #666b73;
-    background: #eaebed;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
     font-size: 1.35rem;
     font-weight: 700;
 }
@@ -1646,18 +1664,18 @@ main > .form-errors {
 
 .footer-highlight strong,
 .footer-column h2 {
-    color: #343940;
+    color: #253e49;
     font-size: 0.92rem;
     font-weight: 700;
 }
 
 .footer-highlight small {
-    color: #5f666e;
+    color: var(--text-soft);
     line-height: 1.4;
 }
 
 .footer-main {
-    background: #f8f8f9;
+    background: var(--panel-soft);
 }
 
 .footer-main .footer-container {
@@ -1690,7 +1708,7 @@ main > .form-errors {
 }
 
 .footer-logo {
-    color: #454a52;
+    color: var(--primary-dark);
     font-size: 1.65rem;
     font-weight: 800;
     letter-spacing: -0.04em;
@@ -1721,16 +1739,16 @@ main > .form-errors {
 
 .footer-payment-options span {
     padding: 0.4rem 0.7rem;
-    border: 1px solid #e1e3e6;
+    border: 1px solid var(--border);
     border-radius: 0.4rem;
-    color: #454a52;
+    color: var(--primary-dark);
     background: #fff;
     font-size: 0.82rem;
     font-weight: 750;
 }
 
 .footer-bottom {
-    border-top: 1px solid #e1e3e6;
+    border-top: 1px solid var(--border);
 }
 
 .footer-bottom-content {
@@ -2081,6 +2099,281 @@ main > .form-errors {
     .product-detail-art img,
     .product-gallery-main {
         height: 280px;
+    }
+}
+
+.store-snowfall {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.store-snowfall::before,
+.store-snowfall::after {
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat;
+    content: "";
+    pointer-events: none;
+}
+
+.store-snowfall::before {
+    background-image:
+        radial-gradient(2px 2px at 30px 35px, rgb(91 170 204 / 42%) 98%, transparent),
+        radial-gradient(1.5px 1.5px at 100px 100px, rgb(91 170 204 / 38%) 98%, transparent),
+        radial-gradient(2px 2px at 175px 55px, rgb(91 170 204 / 34%) 98%, transparent);
+    background-size: 220px 180px;
+    animation: storefront-snowfall 18s linear infinite;
+}
+
+.store-snowfall::after {
+    background-image:
+        radial-gradient(1px 1px at 45px 70px, rgb(67 143 179 / 32%) 98%, transparent),
+        radial-gradient(1.5px 1.5px at 145px 180px, rgb(67 143 179 / 30%) 98%, transparent),
+        radial-gradient(1px 1px at 250px 110px, rgb(67 143 179 / 28%) 98%, transparent);
+    background-size: 320px 260px;
+    animation: storefront-snowfall-slow 30s linear infinite;
+}
+
+@keyframes storefront-snowfall {
+    to {
+        background-position: 220px 180px;
+    }
+}
+
+@keyframes storefront-snowfall-slow {
+    to {
+        background-position: 320px 260px;
+    }
+}
+
+.support-widget {
+    position: fixed;
+    z-index: 30;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: grid;
+    justify-items: end;
+    gap: 0.75rem;
+    pointer-events: none;
+}
+
+.support-widget > * {
+    pointer-events: auto;
+}
+
+.support-chat-panel {
+    display: grid;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100vh - 6rem));
+    grid-template-rows: auto auto minmax(5rem, 1fr) auto auto;
+    gap: 0.75rem;
+    padding: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 18px 50px rgb(31 67 83 / 20%);
+}
+
+.support-chat-panel[hidden] {
+    display: none;
+}
+
+.support-chat-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.support-chat-header h2,
+.support-chat-eyebrow {
+    margin: 0;
+}
+
+.support-chat-header h2 {
+    color: #203d4a;
+    font-size: 1.05rem;
+    line-height: 1.3;
+}
+
+.support-chat-eyebrow {
+    margin-bottom: 0.2rem;
+    color: var(--text-soft);
+    font-size: 0.75rem;
+}
+
+.support-chat-close {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: #38525e;
+    background: #fff;
+    cursor: pointer;
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.support-chat-messages {
+    display: flex;
+    min-height: 5rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.25rem 0.1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.support-chat-message {
+    max-width: 88%;
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.85rem;
+    color: #354850;
+    background: #eef4f6;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.support-chat-message-outgoing {
+    align-self: flex-end;
+    color: #fff;
+    background: var(--primary);
+}
+
+.support-chat-form label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #405862;
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.support-chat-input-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.support-chat-input-row input {
+    min-width: 0;
+    flex: 1;
+    padding: 0.65rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+    font: inherit;
+}
+
+.support-chat-input-row button {
+    padding: 0.55rem 0.8rem;
+    border: 0;
+    border-radius: 0.6rem;
+    color: #fff;
+    background: var(--primary);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.support-chat-real-link {
+    color: var(--primary-dark);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.support-chat-real-link:hover {
+    text-decoration: underline;
+}
+
+.support-chat-buttons {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.support-channel-button {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    place-items: center;
+    padding: 0.65rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 5px 18px rgb(24 67 86 / 26%);
+    cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.support-channel-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgb(24 67 86 / 32%);
+}
+
+.support-channel-button:focus-visible,
+.support-chat-close:focus-visible,
+.support-chat-input-row input:focus-visible,
+.support-chat-input-row button:focus-visible,
+.support-chat-real-link:focus-visible {
+    outline: 3px solid #8ad1ed;
+    outline-offset: 3px;
+}
+
+.support-channel-button svg {
+    width: 1.8rem;
+    height: 1.8rem;
+    fill: currentColor;
+}
+
+.support-channel-mark {
+    fill: none;
+    stroke: #1877f2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+}
+
+.support-channel-messenger {
+    color: #fff;
+    background: #1877f2;
+}
+
+.support-channel-zalo {
+    color: #fff;
+    background: #0068ff;
+}
+
+.support-channel-zalo .support-channel-mark {
+    stroke: #0068ff;
+    stroke-width: 1.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .store-snowfall {
+        display: none;
+    }
+
+    .support-channel-button {
+        transition: none;
+    }
+}
+
+@media (max-width: 520px) {
+    .support-widget {
+        right: max(0.75rem, env(safe-area-inset-right));
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .support-chat-panel {
+        max-height: min(30rem, calc(100vh - 5.5rem));
     }
 
     .coupon-apply-form {
