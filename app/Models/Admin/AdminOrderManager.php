@@ -86,7 +86,7 @@ final class AdminOrderManager
     public function findById(string $id): ?array
     {
         $statement = $this->connection->prepare(
-            'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address,'
+            'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.customer_note,'
             .             ' o.subtotal_vnd, o.shipping_fee_vnd, o.discount_vnd, o.coupon_code, o.total_vnd,'
             . ' o.payment_method, o.payment_status, o.status, o.created_at,'
             . ' u.name AS customer_name, u.email AS customer_email'

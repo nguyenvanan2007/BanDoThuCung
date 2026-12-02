@@ -23,8 +23,10 @@ final class Order
         int $shippingFee,
         string $paymentMethod = 'cod',
         ?string $couponCode = null,
-        ?string $paymentReference = null
+        ?string $paymentReference = null,
+        string $customerNote = ''
     ): string {
+        $customerNote = trim($customerNote);
         if ($cartItems === []) {
             throw new DomainException('Giỏ hàng đang trống.');
         }
@@ -35,6 +37,9 @@ final class Order
         }
         if ($shippingFee < 0) {
             throw new DomainException('Phí giao hàng không hợp lệ.');
+        }
+        if (mb_strlen($customerNote) > 1000) {
+            throw new DomainException('Ghi chú đơn hàng không được vượt quá 1000 ký tự.');
         }
         if (!in_array($paymentMethod, ['cod', 'sepay'], true)
             || ($paymentMethod === 'sepay'
@@ -181,10 +186,14 @@ final class Order
                 if ($subtotal < (int) $coupon['min_order_vnd']) {
                     throw new DomainException('Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.');
                 }
-                if ($coupon['max_uses'] !== null && (int) $coupon['used_count'] >= (int) $coupon['max_uses']) {
+                $maxUses = min(5, max(0, (int) ($coupon['max_uses'] ?? 5)));
+                if ((int) $coupon['used_count'] >= $maxUses) {
                     throw new DomainException('Mã giảm giá đã hết lượt sử dụng.');
                 }
-                $discount = CouponManager::discountFor($coupon, $subtotal);
+                if ($coupon['discount_type'] === 'shipping_fixed' && $shippingFee < 1) {
+                    throw new DomainException('Đơn hàng hiện không có phí vận chuyển để áp dụng mã này.');
+                }
+                $discount = CouponManager::discountFor($coupon, $subtotal, $shippingFee);
             }
 
             if ($subtotal > PHP_INT_MAX - $shippingFee) {
@@ -198,11 +207,11 @@ final class Order
             $orderNumber = 'PH-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(4)));
             $insertOrder = $this->connection->prepare(
                 'INSERT INTO orders'
-                . ' (user_id, order_number, recipient_name, phone, shipping_address,'
+                . ' (user_id, order_number, recipient_name, phone, shipping_address, customer_note,'
                 . ' subtotal_vnd, shipping_fee_vnd, discount_vnd, coupon_id, coupon_code, total_vnd,'
                 . ' payment_method, payment_status, status)'
                 . ' VALUES'
-                . ' (:user_id, :order_number, :recipient_name, :phone, :shipping_address,'
+                . ' (:user_id, :order_number, :recipient_name, :phone, :shipping_address, :customer_note,'
                 . ' :subtotal_vnd, :shipping_fee_vnd, :discount_vnd, :coupon_id, :coupon_code, :total_vnd,'
                 . ' :payment_method, :payment_status, :status)'
             );
@@ -212,6 +221,7 @@ final class Order
                 'recipient_name' => $recipientName,
                 'phone' => $phone,
                 'shipping_address' => $address,
+                'customer_note' => $customerNote === '' ? null : $customerNote,
                 'subtotal_vnd' => $subtotal,
                 'shipping_fee_vnd' => $shippingFee,
                 'discount_vnd' => $discount,
@@ -359,7 +369,7 @@ final class Order
     public function findForCustomer(string $userId, string $orderId): ?array
     {
         $statement = $this->connection->prepare(
-            'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.subtotal_vnd,'
+            'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.customer_note, o.subtotal_vnd,'
             . ' o.shipping_fee_vnd, o.discount_vnd, o.coupon_code, o.total_vnd, o.payment_method,'
             . ' o.payment_status, o.status, o.created_at,'
             . ' (SELECT pt.transaction_ref FROM payment_transactions pt'

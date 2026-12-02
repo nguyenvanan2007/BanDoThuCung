@@ -13,7 +13,7 @@ final class CouponManager
     {
     }
 
-    public function quote(string $code, int $subtotal): array
+    public function quote(string $code, int $subtotal, int $shippingFee = 0): array
     {
         $code = strtoupper(trim($code));
         if ($code === '') {
@@ -33,12 +33,16 @@ final class CouponManager
         if ($subtotal < (int) $coupon['min_order_vnd']) {
             return ['discount' => 0, 'error' => 'Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.'];
         }
-        if ($coupon['max_uses'] !== null && (int) $coupon['used_count'] >= (int) $coupon['max_uses']) {
+        $maxUses = min(5, max(0, (int) ($coupon['max_uses'] ?? 5)));
+        if ((int) $coupon['used_count'] >= $maxUses) {
             return ['discount' => 0, 'error' => 'Mã giảm giá đã hết lượt sử dụng.'];
+        }
+        if ($coupon['discount_type'] === 'shipping_fixed' && $shippingFee < 1) {
+            return ['discount' => 0, 'error' => 'Đơn hàng hiện không có phí vận chuyển để áp dụng mã này.'];
         }
 
         return [
-            'discount' => $this->discountFor($coupon, $subtotal),
+            'discount' => $this->discountFor($coupon, $subtotal, $shippingFee),
             'error' => null,
             'coupon' => $coupon,
         ];
@@ -67,6 +71,11 @@ final class CouponManager
 
     public function save(?string $id, array $coupon): void
     {
+        $maxUses = $coupon['max_uses'] ?? null;
+        if (!is_int($maxUses) || $maxUses < 1 || $maxUses > 5) {
+            throw new DomainException('Mỗi mã giảm giá phải giới hạn từ 1 đến 5 lượt dùng.');
+        }
+
         if ($id === null) {
             $statement = $this->connection->prepare(
                 'INSERT INTO coupons (code, discount_type, discount_value, starts_at, ends_at,'
@@ -128,14 +137,23 @@ final class CouponManager
         $release->execute(['status' => 'released', 'order_id' => $orderId]);
     }
 
-    public static function discountFor(array $coupon, int $subtotal): int
+    public static function discountFor(array $coupon, int $subtotal, int $shippingFee = 0): int
     {
         $value = (int) $coupon['discount_value'];
-        if ($value < 1 || $subtotal < 1) {
+        if ($value < 1) {
             return 0;
         }
-        if ($coupon['discount_type'] !== 'percent') {
+        if ($coupon['discount_type'] === 'shipping_fixed') {
+            return min(max(0, $shippingFee), $value);
+        }
+        if ($subtotal < 1) {
+            return 0;
+        }
+        if ($coupon['discount_type'] === 'fixed') {
             return min($subtotal, $value);
+        }
+        if ($coupon['discount_type'] !== 'percent') {
+            throw new DomainException('Kiểu mã giảm giá không hợp lệ.');
         }
         $discount = $value > intdiv(PHP_INT_MAX, $subtotal)
             ? PHP_INT_MAX

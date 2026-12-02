@@ -54,6 +54,10 @@
         <p><?= e($order['customer_email']) ?></p>
         <p><?= e($order['phone']) ?></p>
         <p><?= e($order['shipping_address']) ?></p>
+        <?php if (is_string($order['customer_note'] ?? null) && trim($order['customer_note']) !== ''): ?>
+            <p><strong>Ghi chú của khách hàng:</strong></p>
+            <p class="order-customer-note"><?= e($order['customer_note']) ?></p>
+        <?php endif; ?>
         <hr>
         <div class="checkout-line">
             <span>Tạm tính</span>

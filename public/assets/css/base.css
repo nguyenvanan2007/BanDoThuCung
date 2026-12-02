@@ -79,6 +79,11 @@ h1 {
     color: #6b7178;
 }
 
+.order-customer-note {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 .button {
     display: inline-block;
     margin-top: 0;

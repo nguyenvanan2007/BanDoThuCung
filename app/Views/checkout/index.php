@@ -11,6 +11,7 @@
  * @var string $recipientName
  * @var string $phone
  * @var string $address
+ * @var string $customerNote
  * @var bool $isDemoMode
  * @var string $paymentMethod
  */
@@ -47,6 +48,8 @@
                        value="<?= e($recipientName) ?>">
                 <input type="hidden" name="phone" data-coupon-field="phone" value="<?= e($phone) ?>">
                 <input type="hidden" name="address" data-coupon-field="address" value="<?= e($address) ?>">
+                <input type="hidden" name="customer_note" data-coupon-field="customer_note"
+                       value="<?= e($customerNote) ?>">
                 <input type="hidden" name="payment_method" data-coupon-field="payment_method"
                        value="<?= e($paymentMethod) ?>">
                 <label for="coupon-code">Mã giảm giá</label>
@@ -73,6 +76,10 @@
                 <label for="address">Địa chỉ giao hàng</label>
                 <textarea id="address" name="address" rows="4" minlength="10" maxlength="500"
                     required><?= e($address) ?></textarea>
+
+                <label for="customer_note">Ghi chú cho cửa hàng (không bắt buộc)</label>
+                <textarea id="customer_note" name="customer_note" rows="3" maxlength="1000"
+                    placeholder="Ví dụ: thời gian nhận hàng hoặc lưu ý khi giao hàng"><?= e($customerNote) ?></textarea>
 
                 <fieldset>
                     <legend>Phương thức thanh toán</legend>

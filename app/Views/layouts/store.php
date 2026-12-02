@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="TPet - cửa hàng thức ăn dành cho chó và mèo.">
+    <meta name="description" content="<?= e($description ?? 'TPet - cửa hàng thức ăn dành cho chó và mèo.') ?>">
     <title><?= e($title ?? 'TPet') ?></title>
     <link rel="stylesheet" href="/assets/css/base.css">
     <link rel="stylesheet" href="/assets/css/app.css">
@@ -198,6 +198,13 @@
                         <a href="mailto:abc@gmail.com">Email: abc@gmail.com</a>
                     </address>
                 </section>
+
+                <nav class="footer-column" aria-label="Về TPet">
+                    <h2>Về TPet</h2>
+                    <a href="/gioi-thieu">Giới thiệu</a>
+                    <a href="/gioi-thieu#approach">Cách TPet hoạt động</a>
+                    <a href="/gioi-thieu#values">Giá trị của TPet</a>
+                </nav>
 
                 <nav class="footer-column" aria-label="Mua sắm">
                     <h2>Mua sắm</h2>

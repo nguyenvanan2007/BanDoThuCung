@@ -60,6 +60,7 @@ final class CheckoutController extends Controller
             'recipientName' => $recipientName,
             'phone' => $draft['phone'],
             'address' => $draft['address'],
+            'customerNote' => $draft['customer_note'],
             'isDemoMode' => $this->catalog->isDemoMode(),
             'paymentMethod' => $draft['payment_method'],
         ]);
@@ -150,6 +151,7 @@ final class CheckoutController extends Controller
         $recipientName = $draft['recipient_name'];
         $phone = $draft['phone'];
         $address = $draft['address'];
+        $customerNote = $draft['customer_note'];
         $paymentMethod = $draft['payment_method'];
         $couponCode = $draft['coupon_code'];
         $errors = $this->validateShippingDetails($recipientName, $phone, $address);
@@ -189,6 +191,7 @@ final class CheckoutController extends Controller
                 'recipientName' => $recipientName,
                 'phone' => $phone,
                 'address' => $address,
+                'customerNote' => $customerNote,
                 'isDemoMode' => $this->catalog->isDemoMode(),
                 'paymentMethod' => $paymentMethod === '' ? 'cod' : $paymentMethod,
             ]);
@@ -210,7 +213,8 @@ final class CheckoutController extends Controller
                 $checkout['shippingFee'],
                 $paymentMethod,
                 $couponCode === '' ? null : $couponCode,
-                $paymentReference
+                $paymentReference,
+                $customerNote
             );
         } catch (DomainException $exception) {
             $checkout = $this->checkoutItems($couponCode);
@@ -228,6 +232,7 @@ final class CheckoutController extends Controller
                 'recipientName' => $recipientName,
                 'phone' => $phone,
                 'address' => $address,
+                'customerNote' => $customerNote,
                 'isDemoMode' => $this->catalog->isDemoMode(),
                 'paymentMethod' => $paymentMethod,
             ]);
@@ -343,7 +348,7 @@ final class CheckoutController extends Controller
         }
 
         $shippingFee = $this->shippingFee();
-        $couponQuote = (new CouponManager(Database::connection()))->quote($couponCode, $subtotal);
+        $couponQuote = (new CouponManager(Database::connection()))->quote($couponCode, $subtotal, $shippingFee);
         $couponError = $couponQuote['error'];
         $discount = (int) $couponQuote['discount'];
         $total = null;
@@ -377,6 +382,7 @@ final class CheckoutController extends Controller
             'recipient_name' => mb_substr($this->draftText($draft, 'recipient_name'), 0, 100),
             'phone' => mb_substr($this->draftText($draft, 'phone'), 0, 20),
             'address' => mb_substr($this->draftText($draft, 'address'), 0, 500),
+            'customer_note' => mb_substr($this->draftText($draft, 'customer_note'), 0, 1000),
             'payment_method' => in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : 'cod',
             'coupon_code' => strtoupper(mb_substr($this->draftText($draft, 'coupon_code'), 0, 40)),
         ];
@@ -390,6 +396,7 @@ final class CheckoutController extends Controller
             'recipient_name' => mb_substr(trim($this->postText('recipient_name')), 0, 100),
             'phone' => mb_substr(trim($this->postText('phone')), 0, 20),
             'address' => mb_substr(trim($this->postText('address')), 0, 500),
+            'customer_note' => mb_substr(trim($this->postText('customer_note')), 0, 1000),
             'payment_method' => in_array($paymentMethod, ['cod', 'sepay'], true) ? $paymentMethod : 'cod',
             'coupon_code' => strtoupper(mb_substr(trim($this->postText('coupon_code')), 0, 40)),
         ];

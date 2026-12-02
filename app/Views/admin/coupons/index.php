@@ -34,6 +34,9 @@
             <select id="discount-type" name="discount_type">
                 <option value="percent" <?= $form['discount_type'] === 'percent' ? 'selected' : '' ?>>Phần trăm</option>
                 <option value="fixed" <?= $form['discount_type'] === 'fixed' ? 'selected' : '' ?>>Số tiền (VND)</option>
+                <option value="shipping_fixed" <?= $form['discount_type'] === 'shipping_fixed' ? 'selected' : '' ?>>
+                    Giảm phí vận chuyển (VND)
+                </option>
             </select>
         </div>
         <div>
@@ -55,8 +58,9 @@
             <input id="ends-at" name="ends_at" type="datetime-local" value="<?= e($form['ends_at']) ?>" required>
         </div>
         <div>
-            <label for="max-uses">Giới hạn lượt dùng (để trống nếu không giới hạn)</label>
-            <input id="max-uses" name="max_uses" type="number" min="1" step="1" value="<?= e($form['max_uses']) ?>">
+            <label for="max-uses">Giới hạn lượt dùng (tối đa 5 lần)</label>
+            <input id="max-uses" name="max_uses" type="number" min="1" max="5" step="1"
+                   value="<?= e($form['max_uses']) ?>" required>
         </div>
     </div>
     <label class="admin-checkbox-label">
@@ -94,7 +98,8 @@
                             <td>
                                 <?= $coupon['discount_type'] === 'percent'
                                     ? e($coupon['discount_value']) . '%'
-                                    : e(format_vnd((int) $coupon['discount_value'])) ?>
+                                    : e(format_vnd((int) $coupon['discount_value']))
+                                        . ($coupon['discount_type'] === 'shipping_fixed' ? ' phí vận chuyển' : '') ?>
                             </td>
                             <td><?= e($coupon['starts_at']) ?><br>đến <?= e($coupon['ends_at']) ?></td>
                             <td><?= e(format_vnd((int) $coupon['min_order_vnd'])) ?></td>

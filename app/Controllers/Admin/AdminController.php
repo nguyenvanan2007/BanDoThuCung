@@ -740,7 +740,7 @@ final class AdminController extends Controller
             if (preg_match('/\A[A-Z0-9_-]{3,40}\z/', $code) !== 1) {
                 $errors[] = 'Mã giảm giá cần có 3 đến 40 ký tự chữ, số, gạch ngang hoặc gạch dưới.';
             }
-            if (!in_array($type, ['fixed', 'percent'], true)) {
+            if (!in_array($type, ['fixed', 'percent', 'shipping_fixed'], true)) {
                 $errors[] = 'Chọn kiểu giảm giá hợp lệ.';
             }
             if ($value === null || $value < 1) {
@@ -749,8 +749,8 @@ final class AdminController extends Controller
             if ($minimum === null) {
                 $errors[] = 'Giá trị đơn tối thiểu phải là số nguyên không âm.';
             }
-            if ($maxUsesText !== '' && ($maxUses === null || $maxUses < 1 || $maxUses > 4294967295)) {
-                $errors[] = 'Giới hạn lượt dùng phải để trống hoặc là số nguyên dương.';
+            if ($maxUses === null || $maxUses < 1 || $maxUses > 5) {
+                $errors[] = 'Mỗi mã giảm giá phải giới hạn từ 1 đến 5 lượt dùng.';
             }
             if ($starts === null || $ends === null || $ends <= $starts) {
                 $errors[] = 'Thời gian kết thúc phải sau thời gian bắt đầu.';
@@ -864,7 +864,7 @@ final class AdminController extends Controller
                 'starts_at' => '',
                 'ends_at' => '',
                 'min_order_vnd' => '0',
-                'max_uses' => '',
+                'max_uses' => '5',
                 'allow_stackable' => false,
                 'is_active' => true,
             ];

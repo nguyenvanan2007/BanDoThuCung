@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\NotFoundController;
 use App\Controllers\ProductController;
+use App\Controllers\AboutController;
 use App\Controllers\AuthController;
 use App\Controllers\Admin\AdminController;
 use App\Controllers\CartController;
@@ -503,6 +504,17 @@ try {
 
     if ($route === '/') {
         (new ProductController(ProductCatalogFactory::create()))->index();
+        exit;
+    }
+
+    if ($route === '/gioi-thieu') {
+        if ($method !== 'GET') {
+            http_response_code(405);
+            header('Allow: GET');
+            exit;
+        }
+
+        (new AboutController())->show();
         exit;
     }
 
