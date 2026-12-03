@@ -61,15 +61,16 @@
 
 <?php if ($canConfirmReceipt): ?>
     <section class="order-delivered-panel">
+        <h2>Xác nhận nhận hàng thành công</h2>
         <form method="post" action="/orders/<?= e($order['id']) ?>/confirm-receipt">
             <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
             <label>
                 <input name="confirm_receipt" type="checkbox" value="1" required>
                 Tôi xác nhận đã nhận đủ hàng và đồng ý hoàn tất đơn hàng
             </label>
-            <button class="button" type="submit">Xác nhận đã nhận hàng</button>
+            <button class="button" type="submit">Nhận hàng thành công</button>
         </form>
-        <p>Bạn có thể xác nhận ngay. Nếu chưa xác nhận, đơn sẽ tự hoàn tất sau 24 giờ kể từ khi chuyển sang đã giao, trừ khi có yêu cầu đổi/trả đang chờ xử lý.</p>
+        <p>Chỉ tài khoản khách hàng đã đặt đơn này mới được xác nhận. Nếu chưa bấm, đơn sẽ tự chuyển sang “Hoàn thành” sau 24 giờ kể từ khi chuyển sang “Đã giao thành công”, trừ khi có yêu cầu đổi/trả đang chờ xử lý.</p>
     </section>
 <?php endif; ?>
 
