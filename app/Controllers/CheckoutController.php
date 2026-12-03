@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Models\CustomerCart;
 use App\Models\CouponManager;
 use App\Models\Order;
 use App\Models\PaymentManager;
@@ -36,6 +37,9 @@ final class CheckoutController extends Controller
         }
         $couponCode = $draft['coupon_code'];
         $checkout = $this->checkoutItems($couponCode);
+        $availableCoupons = (new CouponManager(Database::connection()))->availableOffers(
+            $checkout['shippingFeeConfigured'] ? $checkout['shippingFee'] : 0
+        );
         if ($this->cartQuantities() === []) {
             $_SESSION['_flash'] = [
                 'type' => 'error',
@@ -44,22 +48,28 @@ final class CheckoutController extends Controller
             $this->redirect('/cart');
         }
 
-        $recipientName = $draft['recipient_name'] !== ''
-            ? $draft['recipient_name']
-            : (string) ($_SESSION['user']['name'] ?? '');
+        $profile = (new User(Database::connection()))->findAccountProfile((string) $_SESSION['user']['id']);
+        if ($profile === null) {
+            throw new RuntimeException('The active customer profile could not be loaded.');
+        }
+        $recipientName = $draft['recipient_name'] !== '' ? $draft['recipient_name'] : (string) $profile['name'];
         $this->render('checkout/index', [
             'title' => 'Thanh toán | TPet',
             'items' => $checkout['items'],
             'subtotal' => $checkout['subtotal'],
             'shippingFee' => $checkout['shippingFee'],
+            'shippingFeeConfigured' => $checkout['shippingFeeConfigured'],
             'total' => $checkout['total'],
             'discount' => $checkout['discount'],
             'couponCode' => $couponCode,
+            'availableCoupons' => $availableCoupons,
             'errors' => $checkout['errors'],
             'couponError' => $checkout['couponError'],
             'recipientName' => $recipientName,
-            'phone' => $draft['phone'],
-            'address' => $draft['address'],
+            'phone' => $draft['phone'] !== '' ? $draft['phone'] : (string) ($profile['phone'] ?? ''),
+            'address' => $draft['address'] !== ''
+                ? $draft['address']
+                : (string) ($profile['shipping_address'] ?? ''),
             'customerNote' => $draft['customer_note'],
             'isDemoMode' => $this->catalog->isDemoMode(),
             'paymentMethod' => $draft['payment_method'],
@@ -157,6 +167,9 @@ final class CheckoutController extends Controller
         $errors = $this->validateShippingDetails($recipientName, $phone, $address);
         $checkout = $this->checkoutItems($couponCode);
         $errors = array_merge($errors, $checkout['errors']);
+        if (!$checkout['shippingFeeConfigured']) {
+            $errors[] = 'Phí giao hàng chưa được cấu hình; đơn hàng chưa thể xác nhận.';
+        }
         if ($checkout['couponError'] !== null) {
             $errors[] = $checkout['couponError'];
         }
@@ -178,14 +191,19 @@ final class CheckoutController extends Controller
         }
 
         if ($errors !== []) {
+            $availableCoupons = (new CouponManager(Database::connection()))->availableOffers(
+                $checkout['shippingFeeConfigured'] ? $checkout['shippingFee'] : 0
+            );
             $this->render('checkout/index', [
                 'title' => 'Thanh toán | TPet',
                 'items' => $checkout['items'],
                 'subtotal' => $checkout['subtotal'],
                 'shippingFee' => $checkout['shippingFee'],
+                'shippingFeeConfigured' => $checkout['shippingFeeConfigured'],
                 'total' => $checkout['total'],
                 'discount' => $checkout['discount'],
                 'couponCode' => $couponCode,
+                'availableCoupons' => $availableCoupons,
                 'errors' => array_values(array_unique($errors)),
                 'couponError' => $checkout['couponError'],
                 'recipientName' => $recipientName,
@@ -219,14 +237,19 @@ final class CheckoutController extends Controller
         } catch (DomainException $exception) {
             $checkout = $this->checkoutItems($couponCode);
             $checkout['errors'][] = $exception->getMessage();
+            $availableCoupons = (new CouponManager(Database::connection()))->availableOffers(
+                $checkout['shippingFeeConfigured'] ? $checkout['shippingFee'] : 0
+            );
             $this->render('checkout/index', [
                 'title' => 'Thanh toán | TPet',
                 'items' => $checkout['items'],
                 'subtotal' => $checkout['subtotal'],
                 'shippingFee' => $checkout['shippingFee'],
+                'shippingFeeConfigured' => $checkout['shippingFeeConfigured'],
                 'total' => $checkout['total'],
                 'discount' => $checkout['discount'],
                 'couponCode' => $couponCode,
+                'availableCoupons' => $availableCoupons,
                 'errors' => array_values(array_unique($checkout['errors'])),
                 'couponError' => $checkout['couponError'],
                 'recipientName' => $recipientName,
@@ -240,7 +263,7 @@ final class CheckoutController extends Controller
         }
 
         unset($_SESSION['checkout_draft']);
-        $_SESSION['cart_items'] = [];
+        unset($_SESSION['cart_items']);
         if ($paymentMethod === 'sepay' && $paymentReference !== null) {
             $paymentManager = new PaymentManager(Database::connection(), $gateway);
             $paymentRequest = $paymentManager->findSePayPaymentForCustomer(
@@ -348,11 +371,14 @@ final class CheckoutController extends Controller
         }
 
         $shippingFee = $this->shippingFee();
+        $shippingFeeConfigured = $this->shippingFeeConfigured();
         $couponQuote = (new CouponManager(Database::connection()))->quote($couponCode, $subtotal, $shippingFee);
         $couponError = $couponQuote['error'];
         $discount = (int) $couponQuote['discount'];
         $total = null;
-        if ($subtotal > PHP_INT_MAX - $shippingFee) {
+        if (!$shippingFeeConfigured) {
+            $total = null;
+        } elseif ($subtotal > PHP_INT_MAX - $shippingFee) {
             $errors[] = 'Tổng tiền sau phí giao hàng vượt quá giới hạn.';
         } else {
             $total = max(0, $subtotal + $shippingFee - $discount);
@@ -362,6 +388,7 @@ final class CheckoutController extends Controller
             'items' => $items,
             'subtotal' => $subtotal,
             'shippingFee' => $shippingFee,
+            'shippingFeeConfigured' => $shippingFeeConfigured,
             'discount' => $discount,
             'total' => $total,
             'errors' => array_values(array_unique($errors)),
@@ -411,22 +438,16 @@ final class CheckoutController extends Controller
 
     private function cartQuantities(): array
     {
-        $cart = $_SESSION['cart_items'] ?? [];
-        if (!is_array($cart)) {
-            return [];
+        $customerCart = new CustomerCart(Database::connection());
+        if (isset($_SESSION['cart_items'])) {
+            $customerCart->mergeForCustomer(
+                (string) $_SESSION['user']['id'],
+                CustomerCart::normalizeSessionItems($_SESSION['cart_items'])
+            );
+            unset($_SESSION['cart_items']);
         }
 
-        $quantities = [];
-        foreach ($cart as $productId => $quantity) {
-            $cartKey = (string) $productId;
-            if ($this->parseCartKey($cartKey) !== null
-                && is_int($quantity)
-                && $quantity > 0) {
-                $quantities[$cartKey] = $quantity;
-            }
-        }
-
-        return $quantities;
+        return $customerCart->findForCustomer((string) $_SESSION['user']['id']);
     }
 
     private function parseCartKey(string $cartKey): ?array
@@ -469,6 +490,16 @@ final class CheckoutController extends Controller
         }
 
         return $fee;
+    }
+
+    private function shippingFeeConfigured(): bool
+    {
+        $value = $_ENV['SHIPPING_FEE_CONFIGURED'] ?? '0';
+        if (!is_string($value) || !in_array($value, ['0', '1'], true)) {
+            throw new RuntimeException('SHIPPING_FEE_CONFIGURED must be 0 or 1.');
+        }
+
+        return $value === '1';
     }
 
     private function postText(string $key): string

@@ -159,6 +159,9 @@
                                     </span>
                                 <?php endif; ?>
                                 <h2><?= e($product['name']) ?></h2>
+                                <?php if ($product['description'] !== ''): ?>
+                                    <p class="product-card-description"><?= e($product['description']) ?></p>
+                                <?php endif; ?>
                                 <div class="product-card-footer">
                                     <strong>
                                         <?= $product['isDemo'] ? 'Giá mẫu: ' : ($product['hasVariants'] ? 'Giá từ: ' : 'Giá: ') ?>

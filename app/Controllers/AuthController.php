@@ -6,7 +6,9 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Models\CustomerCart;
 use App\Models\User;
+use RuntimeException;
 
 final class AuthController extends Controller
 {
@@ -64,7 +66,7 @@ final class AuthController extends Controller
                     'title' => 'Tài khoản bị đình chỉ | TPet',
                     'errors' => [
                         'Tài khoản của bạn đã bị đình chỉ vì vi phạm. '
-                        . 'Vui lòng liên hệ abc@gmail.com để kháng cáo.',
+                        . 'Vui lòng liên hệ quản trị viên để được hỗ trợ.',
                     ],
                     'email' => $email,
                     'next' => $next,
@@ -79,6 +81,14 @@ final class AuthController extends Controller
                 'next' => $next,
             ]);
             return;
+        }
+
+        if ($user['role'] === 'customer') {
+            (new CustomerCart(Database::connection()))->mergeForCustomer(
+                (string) $user['id'],
+                CustomerCart::normalizeSessionItems($_SESSION['cart_items'] ?? [])
+            );
+            unset($_SESSION['cart_items']);
         }
 
         session_regenerate_id(true);
@@ -175,6 +185,56 @@ final class AuthController extends Controller
         $this->renderAccount([]);
     }
 
+    public function updateProfile(): void
+    {
+        $this->requireAuthentication();
+
+        if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            http_response_code(403);
+            $this->renderAccount(['Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.']);
+            return;
+        }
+
+        $phone = trim($this->postText('phone'));
+        $address = trim($this->postText('shipping_address'));
+        $errors = [];
+        if ($phone !== '' && preg_match('/\A[0-9+().\-\s]{7,20}\z/', $phone) !== 1) {
+            $errors[] = 'Vui lòng nhập số điện thoại hợp lệ hoặc để trống.';
+        }
+        if (mb_strlen($address) > 500 || ($address !== '' && mb_strlen($address) < 10)) {
+            $errors[] = 'Địa chỉ cần có từ 10 đến 500 ký tự hoặc để trống.';
+        }
+        if (($_SESSION['user']['role'] ?? '') !== 'customer') {
+            $errors[] = 'Thông tin giao hàng chỉ dành cho tài khoản khách hàng.';
+        }
+
+        if ($errors !== []) {
+            $this->renderAccount($errors, [
+                'phone' => $phone,
+                'shipping_address' => $address,
+            ]);
+            return;
+        }
+
+        if (!$this->users()->updateCustomerProfile(
+            (string) $_SESSION['user']['id'],
+            $phone,
+            $address
+        )) {
+            $this->renderAccount(['Không thể cập nhật thông tin giao hàng. Vui lòng thử lại.'], [
+                'phone' => $phone,
+                'shipping_address' => $address,
+            ]);
+            return;
+        }
+
+        $_SESSION['_flash'] = [
+            'type' => 'success',
+            'message' => 'Thông tin giao hàng đã được cập nhật.',
+        ];
+        $this->redirect('/account');
+    }
+
     public function updatePassword(): void
     {
         $this->requireAuthentication();
@@ -258,12 +318,21 @@ final class AuthController extends Controller
         return $this->users;
     }
 
-    private function renderAccount(array $errors): void
+    private function renderAccount(array $errors, ?array $profileValues = null): void
     {
         header('Cache-Control: no-store, private');
+        $profile = $this->users()->findAccountProfile((string) $_SESSION['user']['id']);
+        if ($profile === null) {
+            throw new RuntimeException('The active account profile could not be loaded.');
+        }
+
         $this->render('auth/account', [
             'title' => 'Tài khoản | TPet',
-            'user' => $_SESSION['user'],
+            'user' => $profile,
+            'profileValues' => $profileValues ?? [
+                'phone' => (string) ($profile['phone'] ?? ''),
+                'shipping_address' => (string) ($profile['shipping_address'] ?? ''),
+            ],
             'errors' => $errors,
         ]);
     }

@@ -2,6 +2,11 @@
 /**
  * @var array<string,mixed> $product
  */
+$packageSize = null;
+$packageDetails = $product['name'] . ' ' . $product['description'];
+if (preg_match('/(?<![A-Z0-9])(\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l))\b/i', $packageDetails, $packageMatch) === 1) {
+    $packageSize = trim($packageMatch[1]);
+}
 ?>
 <section class="page-heading page-heading--breadcrumb">
     <p class="eyebrow"><a href="/">Trang chủ</a> / Chi tiết sản phẩm</p>
@@ -59,7 +64,21 @@
             <?= $product['isDemo'] ? 'Giá mẫu: ' : ($product['hasVariants'] ? 'Giá từ: ' : 'Giá: ') ?>
             <?= e(format_vnd($product['price'])) ?>
         </p>
-        <p>Mã sản phẩm: <?= e($product['sku']) ?></p>
+        <dl class="product-facts">
+            <div>
+                <dt>Dành cho</dt>
+                <dd><?= e($product['speciesLabel']) ?></dd>
+            </div>
+            <div>
+                <dt>Danh mục</dt>
+                <dd><?= e($product['categoryLabel']) ?></dd>
+            </div>
+            <div>
+                <dt>Quy cách</dt>
+                <dd><?= $packageSize !== null ? e($packageSize) : 'Đang được cửa hàng cập nhật' ?></dd>
+            </div>
+        </dl>
+        <p class="product-sku">Mã sản phẩm: <?= e($product['sku']) ?></p>
         <?php if ($product['stockQuantity'] > 0): ?>
             <form class="add-to-cart-form" method="post" action="/cart/add">
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
@@ -110,6 +129,10 @@
     <section class="product-description" aria-labelledby="product-description-title">
         <h2 id="product-description-title">Mô tả sản phẩm</h2>
         <p><?= e($product['description']) ?></p>
+        <p class="product-data-note">
+            Thông tin thành phần và hướng dẫn sử dụng chưa được cửa hàng cung cấp.
+            Vui lòng kiểm tra nhãn bao bì trước khi sử dụng.
+        </p>
     </section>
 <?php endif; ?>
 <?php if (count($product['images']) > 1 || $product['variants'] !== []): ?>

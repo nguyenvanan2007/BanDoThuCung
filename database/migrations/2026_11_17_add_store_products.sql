@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 UPDATE products
 SET price_vnd = 329000
 WHERE sku = 'DKLFGKW3323' AND is_demo = 0;

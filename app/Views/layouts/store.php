@@ -18,6 +18,19 @@
         : 0;
     $cartItemCount = 0;
     $cartItemsForBadge = $_SESSION['cart_items'] ?? [];
+    if (is_array($headerUser)
+        && ($headerUser['role'] ?? '') === 'customer'
+        && (string) ($headerUser['id'] ?? '') !== '') {
+        $customerCart = new \App\Models\CustomerCart(\App\Core\Database::connection());
+        if (isset($_SESSION['cart_items'])) {
+            $customerCart->mergeForCustomer(
+                (string) $headerUser['id'],
+                \App\Models\CustomerCart::normalizeSessionItems($_SESSION['cart_items'])
+            );
+            unset($_SESSION['cart_items']);
+        }
+        $cartItemsForBadge = $customerCart->findForCustomer((string) $headerUser['id']);
+    }
     if (is_array($cartItemsForBadge)) {
         foreach ($cartItemsForBadge as $cartKey => $quantity) {
             if (preg_match('/\A[1-9][0-9]*(?::v[1-9][0-9]*)?\z/', (string) $cartKey) === 1
@@ -32,6 +45,43 @@
     $headerAccountName = is_array($headerUser) && is_string($headerUser['name'] ?? null)
         ? trim($headerUser['name'])
         : '';
+    $storeAddress = trim((string) ($_ENV['STORE_ADDRESS'] ?? ''));
+    $storePhone = trim((string) ($_ENV['STORE_PHONE'] ?? ''));
+    $storeEmail = trim((string) ($_ENV['STORE_EMAIL'] ?? ''));
+    if ($storePhone !== '' && preg_match('/\A[0-9+().\-\s]{7,30}\z/', $storePhone) !== 1) {
+        error_log('STORE_PHONE must contain a valid phone number.');
+        $storePhone = '';
+    }
+    if ($storeEmail !== '' && filter_var($storeEmail, FILTER_VALIDATE_EMAIL) === false) {
+        error_log('STORE_EMAIL must contain a valid email address.');
+        $storeEmail = '';
+    }
+    $readSupportUrl = static function (string $name, array $allowedHosts): ?string {
+        $url = trim((string) ($_ENV[$name] ?? ''));
+        if ($url === '') {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        $host = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
+        $scheme = is_array($parts) ? strtolower((string) ($parts['scheme'] ?? '')) : '';
+        if (filter_var($url, FILTER_VALIDATE_URL) === false
+            || $scheme !== 'https'
+            || !in_array($host, $allowedHosts, true)
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || (isset($parts['port']) && $parts['port'] !== 443)) {
+            error_log($name . ' must be a valid HTTPS URL on an approved support domain.');
+            return null;
+        }
+
+        return $url;
+    };
+    $supportMessengerUrl = $readSupportUrl(
+        'SUPPORT_MESSENGER_URL',
+        ['m.me', 'facebook.com', 'www.facebook.com']
+    );
+    $supportZaloUrl = $readSupportUrl('SUPPORT_ZALO_URL', ['zalo.me', 'www.zalo.me']);
     ?>
     <header class="site-header">
         <a class="brand" href="/" aria-label="TPet - Trang chủ">
@@ -192,11 +242,21 @@
                 <section class="footer-column footer-company">
                     <a class="footer-logo" href="/">TPet</a>
                     <p>Cửa hàng thức ăn cho chó và mèo.</p>
-                    <address class="footer-contact">
-                        <span>Địa chỉ: 123 Nguyễn Văn A, Hà Nội</span>
-                        <a href="tel:0977365366">SĐT: 0977 365 366</a>
-                        <a href="mailto:abc@gmail.com">Email: abc@gmail.com</a>
-                    </address>
+                    <?php if ($storeAddress !== '' || $storePhone !== '' || $storeEmail !== ''): ?>
+                        <address class="footer-contact">
+                            <?php if ($storeAddress !== ''): ?>
+                                <span>Địa chỉ: <?= e($storeAddress) ?></span>
+                            <?php endif; ?>
+                            <?php if ($storePhone !== ''): ?>
+                                <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $storePhone)) ?>">
+                                    SĐT: <?= e($storePhone) ?>
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($storeEmail !== ''): ?>
+                                <a href="mailto:<?= e($storeEmail) ?>">Email: <?= e($storeEmail) ?></a>
+                            <?php endif; ?>
+                        </address>
+                    <?php endif; ?>
                 </section>
 
                 <nav class="footer-column" aria-label="Về TPet">
@@ -239,85 +299,42 @@
             </div>
         </div>
     </footer>
-    <div class="support-widget" data-support-widget>
-        <section
-            class="support-chat-panel"
-            id="support-chat-panel"
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby="support-chat-title"
-            hidden
-        >
-            <header class="support-chat-header">
-                <div>
-                    <p class="support-chat-eyebrow">TPet hỗ trợ · giao diện minh họa</p>
-                    <h2 id="support-chat-title" data-support-title>Messenger</h2>
-                </div>
-                <button class="support-chat-close" type="button" data-support-close aria-label="Đóng cửa sổ chat">
-                    ×
-                </button>
-            </header>
-            <div class="support-chat-messages" data-support-messages aria-live="polite" aria-relevant="additions text">
-                <p class="support-chat-message support-chat-message-incoming" data-support-greeting>
-                    Xin chào! Bạn cần hỗ trợ gì? Hãy dùng Zalo để liên hệ cửa hàng thật.
-                </p>
-            </div>
-            <form class="support-chat-form" data-support-form>
-                <label for="support-chat-input">Nhập tin nhắn</label>
-                <div class="support-chat-input-row">
-                    <input
-                        id="support-chat-input"
-                        name="message"
-                        type="text"
-                        maxlength="300"
-                        autocomplete="off"
-                        placeholder="Viết tin nhắn..."
-                        required
+    <?php if ($supportMessengerUrl !== null || $supportZaloUrl !== null): ?>
+        <div class="support-widget">
+            <nav class="support-chat-buttons" aria-label="Kênh hỗ trợ">
+                <?php if ($supportMessengerUrl !== null): ?>
+                    <a
+                        class="support-channel-button support-channel-messenger"
+                        href="<?= e($supportMessengerUrl) ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Liên hệ TPet qua Messenger"
+                        title="Messenger"
                     >
-                    <button type="submit">Gửi</button>
-                </div>
-            </form>
-            <a
-                class="support-chat-real-link"
-                href="https://zalo.me/0977365366"
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                Mở Zalo để liên hệ cửa hàng
-            </a>
-        </section>
-        <div class="support-chat-buttons" aria-label="Kênh hỗ trợ">
-            <button
-                class="support-channel-button support-channel-messenger"
-                type="button"
-                data-support-open="messenger"
-                aria-controls="support-chat-panel"
-                aria-expanded="false"
-                aria-label="Mở chat Messenger mô phỏng"
-                title="Messenger"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
-                    <path class="support-channel-mark" d="m6.8 14.2 4.1-4.4 2.5 2 3.8-2-4.1 4.4-2.5-2-3.8 2Z" />
-                </svg>
-            </button>
-            <button
-                class="support-channel-button support-channel-zalo"
-                type="button"
-                data-support-open="zalo"
-                aria-controls="support-chat-panel"
-                aria-expanded="false"
-                aria-label="Mở chat Zalo mô phỏng"
-                title="Zalo"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
-                    <path class="support-channel-mark" d="M7.5 8h8.8l-5.5 7h5.7M7.5 15h2.1" />
-                </svg>
-            </button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
+                            <path class="support-channel-mark" d="m6.8 14.2 4.1-4.4 2.5 2 3.8-2-4.1 4.4-2.5-2-3.8 2Z" />
+                        </svg>
+                    </a>
+                <?php endif; ?>
+                <?php if ($supportZaloUrl !== null): ?>
+                    <a
+                        class="support-channel-button support-channel-zalo"
+                        href="<?= e($supportZaloUrl) ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Liên hệ TPet qua Zalo"
+                        title="Zalo"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
+                            <path class="support-channel-mark" d="M7.5 8h8.8l-5.5 7h5.7M7.5 15h2.1" />
+                        </svg>
+                    </a>
+                <?php endif; ?>
+            </nav>
         </div>
-    </div>
+    <?php endif; ?>
     <script src="/assets/js/cart.js" defer></script>
-    <script src="/assets/js/support-chat.js" defer></script>
 </body>
 </html>

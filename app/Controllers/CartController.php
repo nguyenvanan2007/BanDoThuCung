@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Models\CustomerCart;
 use App\Models\ProductCatalogInterface;
 use App\Models\User;
 
@@ -180,8 +181,15 @@ final class CartController extends Controller
             return;
         }
 
-        $currentCart[$cartKey] = $currentQuantity + $requestedQuantity;
-        $_SESSION['cart_items'] = $currentCart;
+        $customerId = $this->currentCustomerId();
+        if ($customerId !== null) {
+            $customerCart = new CustomerCart(Database::connection());
+            $customerCart->addForCustomer($customerId, $cartKey, $requestedQuantity);
+            $currentCart = $customerCart->findForCustomer($customerId);
+        } else {
+            $currentCart[$cartKey] = $currentQuantity + $requestedQuantity;
+            $_SESSION['cart_items'] = $currentCart;
+        }
         $message = 'Đã thêm sản phẩm vào giỏ hàng.';
         if ($this->expectsJsonResponse()) {
             $this->jsonResponse([
@@ -232,8 +240,14 @@ final class CartController extends Controller
             return;
         }
 
-        $cart[$cartKey] = $quantity;
-        $_SESSION['cart_items'] = $cart;
+        $customerId = $this->currentCustomerId();
+        if ($customerId !== null) {
+            (new CustomerCart(Database::connection()))->setForCustomer($customerId, $cartKey, $quantity);
+            $cart[$cartKey] = $quantity;
+        } else {
+            $cart[$cartKey] = $quantity;
+            $_SESSION['cart_items'] = $cart;
+        }
         if ($this->expectsJsonResponse()) {
             $price = $variant['price'] ?? $product['price'];
             $subtotal = $price <= intdiv(PHP_INT_MAX, $quantity)
@@ -270,7 +284,12 @@ final class CartController extends Controller
         }
 
         unset($cart[$key]);
-        $_SESSION['cart_items'] = $cart;
+        $customerId = $this->currentCustomerId();
+        if ($customerId !== null) {
+            (new CustomerCart(Database::connection()))->removeForCustomer($customerId, $key);
+        } else {
+            $_SESSION['cart_items'] = $cart;
+        }
         $_SESSION['_flash'] = [
             'type' => 'success',
             'message' => 'Đã xóa sản phẩm khỏi giỏ hàng.',
@@ -280,6 +299,20 @@ final class CartController extends Controller
 
     private function cartItems(): array
     {
+        $customerId = $this->currentCustomerId();
+        if ($customerId !== null) {
+            $customerCart = new CustomerCart(Database::connection());
+            if (isset($_SESSION['cart_items'])) {
+                $customerCart->mergeForCustomer(
+                    $customerId,
+                    CustomerCart::normalizeSessionItems($_SESSION['cart_items'])
+                );
+                unset($_SESSION['cart_items']);
+            }
+
+            return $customerCart->findForCustomer($customerId);
+        }
+
         $items = $_SESSION['cart_items'] ?? [];
         if (!is_array($items)) {
             return [];
@@ -296,6 +329,18 @@ final class CartController extends Controller
         }
 
         return $validItems;
+    }
+
+    private function currentCustomerId(): ?string
+    {
+        $user = $_SESSION['user'] ?? null;
+        if (!is_array($user)
+            || ($user['role'] ?? '') !== 'customer'
+            || (string) ($user['id'] ?? '') === '') {
+            return null;
+        }
+
+        return (string) $user['id'];
     }
 
     private function requireCustomer(): void

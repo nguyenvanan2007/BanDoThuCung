@@ -71,6 +71,50 @@ final class User
         ];
     }
 
+    public function findAccountProfile(string $userId): ?array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT id, name, email, phone, shipping_address, role'
+            . ' FROM users WHERE id = :id AND is_active = :is_active LIMIT 1'
+        );
+        $statement->execute([
+            'id' => $userId,
+            'is_active' => 1,
+        ]);
+        $profile = $statement->fetch();
+
+        return is_array($profile) ? $profile : null;
+    }
+
+    public function updateCustomerProfile(string $userId, string $phone, string $address): bool
+    {
+        $statement = $this->connection->prepare(
+            'UPDATE users SET phone = :phone, shipping_address = :address'
+            . ' WHERE id = :id AND role = :role AND is_active = :is_active'
+        );
+
+        if (!$statement->execute([
+            'phone' => $phone === '' ? null : $phone,
+            'address' => $address === '' ? null : $address,
+            'id' => $userId,
+            'role' => 'customer',
+            'is_active' => 1,
+        ])) {
+            return false;
+        }
+
+        $check = $this->connection->prepare(
+            'SELECT 1 FROM users WHERE id = :id AND role = :role AND is_active = :is_active LIMIT 1'
+        );
+        $check->execute([
+            'id' => $userId,
+            'role' => 'customer',
+            'is_active' => 1,
+        ]);
+
+        return $check->fetchColumn() !== false;
+    }
+
     public function changePassword(string $userId, string $currentPassword, string $newPassword): bool
     {
         $statement = $this->connection->prepare(

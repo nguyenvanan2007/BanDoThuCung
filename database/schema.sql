@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(190) NOT NULL,
+    phone VARCHAR(20) NULL,
+    shipping_address VARCHAR(500) NULL,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
     is_active TINYINT(1) NOT NULL DEFAULT 1,
@@ -93,6 +95,18 @@ CREATE TABLE IF NOT EXISTS product_variants (
     UNIQUE KEY uq_product_variants_sku (sku),
     KEY idx_product_variants_product_active (product_id, is_active),
     CONSTRAINT fk_product_variants_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS customer_cart_items (
+    user_id BIGINT UNSIGNED NOT NULL,
+    cart_key VARCHAR(64) NOT NULL,
+    quantity INT UNSIGNED NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, cart_key),
+    CONSTRAINT fk_customer_cart_items_user
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;

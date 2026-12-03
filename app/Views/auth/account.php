@@ -1,6 +1,7 @@
 <?php
 /**
  * @var array<string,mixed> $user
+ * @var array<string,string> $profileValues
  * @var string[] $errors
  */
 $roleLabel = match ((string) ($user['role'] ?? '')) {
@@ -15,8 +16,6 @@ $roleLabel = match ((string) ($user['role'] ?? '')) {
     <p class="page-description">Email tài khoản: <?= e($user['email']) ?></p>
     <p>Vai trò: <strong><?= e($roleLabel) ?></strong></p>
 
-    <h2>Đổi mật khẩu</h2>
-    <p>Mật khẩu hiện tại không được hiển thị. Hãy xác minh mật khẩu hiện tại để đặt mật khẩu mới.</p>
     <?php if ($errors !== []): ?>
         <div class="form-errors" role="alert">
             <?php foreach ($errors as $error): ?>
@@ -24,6 +23,26 @@ $roleLabel = match ((string) ($user['role'] ?? '')) {
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <?php if (($user['role'] ?? '') === 'customer'): ?>
+        <h2>Thông tin giao hàng</h2>
+        <p>Thông tin đã lưu sẽ được điền sẵn ở bước thanh toán. Bạn có thể để trống nếu chưa muốn lưu.</p>
+        <form class="auth-form" method="post" action="/account/profile">
+            <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+            <label for="profile-phone">Số điện thoại</label>
+            <input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="20"
+                   value="<?= e($profileValues['phone']) ?>">
+
+            <label for="profile-address">Địa chỉ giao hàng</label>
+            <textarea id="profile-address" name="shipping_address" rows="3" maxlength="500"
+                      placeholder="Địa chỉ nhận hàng mặc định"><?= e($profileValues['shipping_address']) ?></textarea>
+
+            <button class="button secondary-button" type="submit">Lưu thông tin giao hàng</button>
+        </form>
+    <?php endif; ?>
+
+    <h2>Đổi mật khẩu</h2>
+    <p>Mật khẩu hiện tại không được hiển thị. Hãy xác minh mật khẩu hiện tại để đặt mật khẩu mới.</p>
     <form class="auth-form" method="post" action="/account/password">
         <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
         <label for="current-password">Mật khẩu hiện tại</label>

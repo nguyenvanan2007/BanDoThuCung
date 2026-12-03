@@ -4,6 +4,17 @@ body.quick-cart-open {
     overscroll-behavior: none;
 }
 
+.product-card-description {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0.55rem 0 0;
+    color: var(--text-soft);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
 ::selection {
     color: #fff;
     background: var(--primary);
@@ -966,6 +977,45 @@ main > .form-errors {
     line-height: 1.75;
 }
 
+.product-description .product-data-note {
+    margin-top: 0.8rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+
+.product-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.65rem;
+    margin: 1rem 0;
+}
+
+.product-facts > div {
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    background: var(--panel-soft);
+}
+
+.product-facts dt {
+    color: var(--text-soft);
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.product-facts dd {
+    margin: 0.2rem 0 0;
+    color: #253e49;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.product-sku {
+    font-size: 0.88rem;
+}
+
 .product-detail-art {
     min-height: 360px;
     border: 1px solid var(--border);
@@ -1471,6 +1521,77 @@ main > .form-errors {
     border-radius: 0.9rem;
     background: rgba(255, 255, 255, 0.96);
     box-shadow: var(--shadow-soft);
+}
+
+.checkout-shipping-warning {
+    width: min(100%, var(--container));
+    margin: 0 auto 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid #e8c77c;
+    border-radius: 0.75rem;
+    color: #664d03;
+    background: #fff8df;
+}
+
+.coupon-offers {
+    display: grid;
+    gap: 0.75rem;
+    grid-column: 1 / -1;
+    margin: 0.5rem 0 0;
+    padding: 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--panel-soft);
+}
+
+.coupon-offers legend {
+    padding: 0 0.3rem;
+    color: #253e49;
+    font-weight: 750;
+}
+
+.coupon-offer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--panel);
+}
+
+.coupon-offer p {
+    margin: 0.2rem 0;
+    color: var(--text-soft);
+    font-size: 0.88rem;
+}
+
+.coupon-offer small {
+    color: var(--text-soft);
+    font-size: 0.78rem;
+}
+
+.coupon-offer-button {
+    flex: 0 0 auto;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border-hover);
+    border-radius: 0.55rem;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.coupon-offer-button:hover {
+    background: #d3ebf5;
+}
+
+.coupon-offer-button:focus-visible {
+    outline: 3px solid var(--border-hover);
+    outline-offset: 2px;
 }
 
 .checkout-form .button {

@@ -57,6 +57,25 @@ final class CouponManager
         )->fetchAll();
     }
 
+    public function availableOffers(int $shippingFee = 0): array
+    {
+        $coupons = $this->connection->query(
+            'SELECT code, discount_type, discount_value, min_order_vnd, max_uses, used_count, ends_at'
+            . ' FROM coupons WHERE is_active = 1 AND starts_at <= NOW() AND ends_at >= NOW()'
+            . ' ORDER BY ends_at ASC, id ASC'
+        )->fetchAll();
+
+        return array_values(array_filter(
+            $coupons,
+            static function (array $coupon) use ($shippingFee): bool {
+                $maxUses = min(5, max(0, (int) ($coupon['max_uses'] ?? 5)));
+
+                return (int) $coupon['used_count'] < $maxUses
+                    && ($coupon['discount_type'] !== 'shipping_fixed' || $shippingFee > 0);
+            }
+        ));
+    }
+
     public function findById(string $id): ?array
     {
         $statement = $this->connection->prepare(

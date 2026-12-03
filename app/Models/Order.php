@@ -342,6 +342,28 @@ final class Order
                 ]);
             }
 
+            $reduceCart = $this->connection->prepare(
+                'UPDATE customer_cart_items SET quantity = quantity - :subtract_quantity'
+                . ' WHERE user_id = :user_id AND cart_key = :cart_key AND quantity > :comparison_quantity'
+            );
+            $removeCartItem = $this->connection->prepare(
+                'DELETE FROM customer_cart_items'
+                . ' WHERE user_id = :user_id AND cart_key = :cart_key AND quantity <= :quantity'
+            );
+            foreach ($cartItems as $cartKey => $quantity) {
+                $removeCartItem->execute([
+                    'user_id' => $userId,
+                    'cart_key' => (string) $cartKey,
+                    'quantity' => $quantity,
+                ]);
+                $reduceCart->execute([
+                    'subtract_quantity' => $quantity,
+                    'user_id' => $userId,
+                    'cart_key' => (string) $cartKey,
+                    'comparison_quantity' => $quantity,
+                ]);
+            }
+
             $this->connection->commit();
 
             return $orderId;

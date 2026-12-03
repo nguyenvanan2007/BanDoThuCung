@@ -3,9 +3,11 @@
  * @var array<int,array<string,mixed>> $items
  * @var int $subtotal
  * @var int $shippingFee
+ * @var bool $shippingFeeConfigured
  * @var int|null $total
  * @var int $discount
  * @var string $couponCode
+ * @var array<int,array<string,mixed>> $availableCoupons
  * @var string[] $errors
  * @var string|null $couponError
  * @var string $recipientName
@@ -21,6 +23,12 @@
     <h1>Thông tin giao hàng</h1>
     <p class="page-description">Chọn phương thức thanh toán khi xác nhận đơn hàng.</p>
 </section>
+
+<?php if (!$shippingFeeConfigured): ?>
+    <p class="checkout-shipping-warning" role="status">
+        Phí giao hàng chưa được cửa hàng cấu hình. Tổng tiền chưa thể xác định và hiện chưa thể xác nhận đơn hàng.
+    </p>
+<?php endif; ?>
 
 <section class="checkout-layout">
     <div class="checkout-main">
@@ -61,6 +69,43 @@
                 <?php if ($couponCode !== ''): ?>
                     <button class="reset-link" type="submit" formaction="/checkout/coupon/clear">Bỏ mã giảm giá</button>
                 <?php endif; ?>
+                <?php if ($availableCoupons !== []): ?>
+                    <fieldset class="coupon-offers">
+                        <legend>Ưu đãi đang có</legend>
+                        <?php foreach ($availableCoupons as $offer): ?>
+                            <?php
+                            $minimumOrder = (int) $offer['min_order_vnd'];
+                            $discountType = (string) $offer['discount_type'];
+                            $offerDescription = match ($discountType) {
+                                'percent' => 'Giảm ' . (int) $offer['discount_value'] . '% cho đơn từ '
+                                    . format_vnd($minimumOrder),
+                                'shipping_fixed' => 'Giảm tối đa '
+                                    . format_vnd((int) $offer['discount_value']) . ' phí giao hàng cho đơn từ '
+                                    . format_vnd($minimumOrder),
+                                default => 'Giảm ' . format_vnd((int) $offer['discount_value'])
+                                    . ' cho đơn từ ' . format_vnd($minimumOrder),
+                            };
+                            $remainingUses = max(
+                                0,
+                                min(5, (int) $offer['max_uses']) - (int) $offer['used_count']
+                            );
+                            $expiryDate = date('d/m/Y', strtotime((string) $offer['ends_at']));
+                            ?>
+                            <div class="coupon-offer">
+                                <div>
+                                    <strong><?= e($offer['code']) ?></strong>
+                                    <p><?= e($offerDescription) ?></p>
+                                    <small>Còn <?= e($remainingUses) ?> lượt · Hạn đến <?= e($expiryDate) ?></small>
+                                </div>
+                                <button
+                                    class="coupon-offer-button"
+                                    type="button"
+                                    data-coupon-offer="<?= e($offer['code']) ?>"
+                                >Dùng mã</button>
+                            </div>
+                        <?php endforeach; ?>
+                    </fieldset>
+                <?php endif; ?>
             </form>
             <form class="auth-form checkout-form" method="post" action="/checkout" data-checkout-form>
                 <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
@@ -88,7 +133,7 @@
                             <?= $paymentMethod === 'cod' ? 'checked' : '' ?>>
                         Tiền mặt khi nhận hàng (COD)
                     </label>
-                    <?php if ($total !== 0): ?>
+                    <?php if ($shippingFeeConfigured && $total !== 0): ?>
                         <label>
                             <input type="radio" name="payment_method" value="sepay"
                                 <?= $paymentMethod === 'sepay' ? 'checked' : '' ?>>
@@ -101,7 +146,9 @@
                     Giữ nguyên nội dung chuyển khoản để hệ thống tự xác nhận thanh toán.
                     Website không lưu thông tin tài khoản ngân hàng, mật khẩu hay OTP của bạn.
                 </p>
-                <button class="button" type="submit">Xác nhận đặt hàng</button>
+                <button class="button" type="submit" <?= $shippingFeeConfigured ? '' : 'disabled' ?>>
+                    <?= $shippingFeeConfigured ? 'Xác nhận đặt hàng' : 'Chờ cấu hình phí giao hàng' ?>
+                </button>
             </form>
         <?php endif; ?>
     </div>
@@ -121,11 +168,11 @@
             <?php endforeach; ?>
             <div class="checkout-line">
                 <span>Tạm tính</span>
-                <strong><?= $total === null ? 'Chưa thể xác định' : e(format_vnd($subtotal)) ?></strong>
+                <strong><?= e(format_vnd($subtotal)) ?></strong>
             </div>
             <div class="checkout-line">
-                <span>Phí giao hàng</span>
-                <strong><?= e(format_vnd($shippingFee)) ?></strong>
+                <span>Phí giao hàng<?= $shippingFeeConfigured ? '' : ' (chưa cấu hình)' ?></span>
+                <strong><?= $shippingFeeConfigured ? e(format_vnd($shippingFee)) : 'Chưa xác định' ?></strong>
             </div>
             <?php if ($discount > 0): ?>
                 <div class="checkout-line">
@@ -135,7 +182,7 @@
             <?php endif; ?>
             <div class="checkout-total">
                 <span>Tổng cộng</span>
-                <strong><?= $total === null ? 'Xử lý lỗi để tính tổng' : e(format_vnd($total)) ?></strong>
+                <strong><?= $total === null ? 'Chưa xác định' : e(format_vnd($total)) ?></strong>
             </div>
         </aside>
     <?php endif; ?>
@@ -156,6 +203,18 @@
             if (typeof value === 'string') {
                 input.value = value;
             }
+        });
+    });
+
+    document.querySelectorAll('[data-coupon-offer]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const couponForm = document.querySelector('[data-coupon-form]');
+            const couponInput = document.getElementById('coupon-code');
+            if (!(couponForm instanceof HTMLFormElement) || !(couponInput instanceof HTMLInputElement)) {
+                return;
+            }
+            couponInput.value = button.dataset.couponOffer || '';
+            couponForm.requestSubmit();
         });
     });
 </script>
