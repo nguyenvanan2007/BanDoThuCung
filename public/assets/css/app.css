@@ -1852,6 +1852,33 @@ main > .form-errors {
     text-decoration: underline;
 }
 
+.footer-contact-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.1rem;
+}
+
+.footer-contact-badge {
+    display: inline-grid;
+    width: 1.65rem;
+    height: 1.65rem;
+    flex: 0 0 1.65rem;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.footer-contact-zalo {
+    background: #0068ff;
+}
+
+.footer-contact-messenger {
+    background: #1877f2;
+}
+
 .footer-payment-options {
     display: flex;
     flex-wrap: wrap;

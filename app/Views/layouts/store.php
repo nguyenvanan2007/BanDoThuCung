@@ -81,7 +81,7 @@
         'SUPPORT_MESSENGER_URL',
         ['m.me', 'facebook.com', 'www.facebook.com']
     );
-    $supportZaloUrl = $readSupportUrl('SUPPORT_ZALO_URL', ['zalo.me', 'www.zalo.me']);
+    $supportZaloUrl = $readSupportUrl('SUPPORT_ZALO_URL', ['zalo.me', 'www.zalo.me', 'chat.zalo.me']);
     ?>
     <header class="site-header">
         <a class="brand" href="/" aria-label="TPet - Trang chủ">
@@ -279,6 +279,18 @@
                     <a href="/account">Tài khoản</a>
                     <a href="/orders">Đơn hàng</a>
                     <a href="/login">Đăng nhập</a>
+                    <?php if ($supportZaloUrl !== null): ?>
+                        <a class="footer-contact-link" href="<?= e($supportZaloUrl) ?>" target="_blank" rel="noopener noreferrer">
+                            <span class="footer-contact-badge footer-contact-zalo" aria-hidden="true">Z</span>
+                            Liên hệ qua Zalo
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($supportMessengerUrl !== null): ?>
+                        <a class="footer-contact-link" href="<?= e($supportMessengerUrl) ?>" target="_blank" rel="noopener noreferrer">
+                            <span class="footer-contact-badge footer-contact-messenger" aria-hidden="true">M</span>
+                            Liên hệ qua Messenger
+                        </a>
+                    <?php endif; ?>
                 </nav>
 
                 <section class="footer-column">
@@ -302,21 +314,6 @@
     <?php if ($supportMessengerUrl !== null || $supportZaloUrl !== null): ?>
         <div class="support-widget">
             <nav class="support-chat-buttons" aria-label="Kênh hỗ trợ">
-                <?php if ($supportMessengerUrl !== null): ?>
-                    <a
-                        class="support-channel-button support-channel-messenger"
-                        href="<?= e($supportMessengerUrl) ?>"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Liên hệ TPet qua Messenger"
-                        title="Messenger"
-                    >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
-                            <path class="support-channel-mark" d="m6.8 14.2 4.1-4.4 2.5 2 3.8-2-4.1 4.4-2.5-2-3.8 2Z" />
-                        </svg>
-                    </a>
-                <?php endif; ?>
                 <?php if ($supportZaloUrl !== null): ?>
                     <a
                         class="support-channel-button support-channel-zalo"
@@ -329,6 +326,21 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
                             <path class="support-channel-mark" d="M7.5 8h8.8l-5.5 7h5.7M7.5 15h2.1" />
+                        </svg>
+                    </a>
+                <?php endif; ?>
+                <?php if ($supportMessengerUrl !== null): ?>
+                    <a
+                        class="support-channel-button support-channel-messenger"
+                        href="<?= e($supportMessengerUrl) ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Liên hệ TPet qua Messenger"
+                        title="Messenger"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2.5c-5.3 0-9.5 3.9-9.5 8.8 0 2.7 1.3 5.1 3.5 6.7v3.5l3.3-1.8c.9.3 1.8.4 2.7.4 5.3 0 9.5-3.9 9.5-8.8S17.3 2.5 12 2.5Z" />
+                            <path class="support-channel-mark" d="m6.8 14.2 4.1-4.4 2.5 2 3.8-2-4.1 4.4-2.5-2-3.8 2Z" />
                         </svg>
                     </a>
                 <?php endif; ?>
