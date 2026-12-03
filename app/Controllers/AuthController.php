@@ -94,13 +94,16 @@ final class AuthController extends Controller
         session_regenerate_id(true);
         unset($_SESSION['_csrf_token']);
         $_SESSION['user'] = $user;
-        $this->redirect($this->safeNext($next, (string) $user['role']));
+        $destination = $user['role'] === 'admin'
+            ? '/admin'
+            : $this->safeNext($next, (string) $user['role']);
+        $this->redirect($destination);
     }
 
     public function registerForm(): void
     {
         if ($this->isAuthenticated()) {
-            $this->redirect('/account');
+            $this->redirect($this->authenticatedHome());
         }
 
         $this->render('auth/register', [
@@ -181,13 +184,29 @@ final class AuthController extends Controller
     public function account(): void
     {
         $this->requireAuthentication();
+        if (($_SESSION['user']['role'] ?? '') === 'admin') {
+            $this->redirect('/admin');
+        }
 
         $this->renderAccount([]);
+    }
+
+    public function passwordForm(): void
+    {
+        $this->requireAuthentication('/account/password');
+        if (($_SESSION['user']['role'] ?? '') === 'admin') {
+            $this->redirect('/admin');
+        }
+
+        $this->renderPassword([]);
     }
 
     public function updateProfile(): void
     {
         $this->requireAuthentication();
+        if (($_SESSION['user']['role'] ?? '') === 'admin') {
+            $this->redirect('/admin');
+        }
 
         if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
             http_response_code(403);
@@ -237,11 +256,14 @@ final class AuthController extends Controller
 
     public function updatePassword(): void
     {
-        $this->requireAuthentication();
+        $this->requireAuthentication('/account/password');
+        if (($_SESSION['user']['role'] ?? '') === 'admin') {
+            $this->redirect('/admin');
+        }
 
         if (!valid_csrf_token($_POST['_csrf_token'] ?? null)) {
             http_response_code(403);
-            $this->renderAccount(['Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.']);
+            $this->renderPassword(['Phiên gửi biểu mẫu không hợp lệ. Hãy tải lại trang và thử lại.']);
             return;
         }
 
@@ -264,7 +286,7 @@ final class AuthController extends Controller
         }
 
         if ($errors !== []) {
-            $this->renderAccount($errors);
+            $this->renderPassword($errors);
             return;
         }
 
@@ -273,7 +295,7 @@ final class AuthController extends Controller
             $currentPassword,
             $newPassword
         )) {
-            $this->renderAccount(['Mật khẩu hiện tại không chính xác hoặc tài khoản không còn hoạt động.']);
+            $this->renderPassword(['Mật khẩu hiện tại không chính xác hoặc tài khoản không còn hoạt động.']);
             return;
         }
 
@@ -281,7 +303,7 @@ final class AuthController extends Controller
             'type' => 'success',
             'message' => 'Mật khẩu đã được cập nhật.',
         ];
-        $this->redirect('/account');
+        $this->redirect('/account/password');
     }
 
     public function logout(): void
@@ -337,7 +359,16 @@ final class AuthController extends Controller
         ]);
     }
 
-    private function requireAuthentication(): void
+    private function renderPassword(array $errors): void
+    {
+        header('Cache-Control: no-store, private');
+        $this->render('auth/password', [
+            'title' => 'Đổi mật khẩu | TPet',
+            'errors' => $errors,
+        ]);
+    }
+
+    private function requireAuthentication(string $next = '/account'): void
     {
         if ($this->isAuthenticated()) {
             return;
@@ -347,7 +378,7 @@ final class AuthController extends Controller
             'type' => 'error',
             'message' => 'Vui lòng đăng nhập để xem tài khoản.',
         ];
-        $this->redirect(login_url('/account'));
+        $this->redirect(login_url($next));
     }
 
     private function isAuthenticated(): bool
@@ -375,12 +406,12 @@ final class AuthController extends Controller
 
     private function authenticatedHome(): string
     {
-        return ($_SESSION['user']['role'] ?? '') === 'admin' ? '/admin' : '/account';
+        return ($_SESSION['user']['role'] ?? '') === 'admin' ? '/admin' : '/';
     }
 
     private function safeNext(string $next, string $role): string
     {
-        $fallback = $role === 'admin' ? '/admin' : '/account';
+        $fallback = $role === 'admin' ? '/admin' : '/';
         if ($next === ''
             || !str_starts_with($next, '/')
             || str_starts_with($next, '//')
@@ -390,7 +421,8 @@ final class AuthController extends Controller
         }
 
         $path = (string) parse_url($next, PHP_URL_PATH);
-        if ($path === '' || in_array($path, ['/login', '/register', '/logout'], true)) {
+        if ($path === ''
+            || in_array($path, ['/login', '/register', '/logout', '/account'], true)) {
             return $fallback;
         }
         if (str_starts_with($path, '/admin') && $role !== 'admin') {

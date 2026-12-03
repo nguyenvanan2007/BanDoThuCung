@@ -495,6 +495,11 @@ try {
             exit;
         }
 
+        if ($route === '/account/password' && $method === 'GET') {
+            $authController->passwordForm();
+            exit;
+        }
+
         if ($route === '/account/password' && $method === 'POST') {
             $authController->updatePassword();
             exit;
@@ -506,9 +511,13 @@ try {
         }
 
         http_response_code(405);
-        header('Allow: ' . (in_array($route, ['/logout', '/account/password', '/account/profile'], true)
-            ? 'POST'
-            : ($route === '/account' ? 'GET' : 'GET, POST')));
+        $allowedMethods = match ($route) {
+            '/logout', '/account/profile' => 'POST',
+            '/account' => 'GET',
+            '/account/password' => 'GET, POST',
+            default => 'GET, POST',
+        };
+        header('Allow: ' . $allowedMethods);
         echo '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Phương thức không được hỗ trợ</title>'
             . '<h1>Phương thức không được hỗ trợ</h1></html>';
         exit;

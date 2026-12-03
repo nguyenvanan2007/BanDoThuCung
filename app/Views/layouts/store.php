@@ -45,6 +45,12 @@
     $headerAccountName = is_array($headerUser) && is_string($headerUser['name'] ?? null)
         ? trim($headerUser['name'])
         : '';
+    $headerAccountEmail = is_array($headerUser) && is_string($headerUser['email'] ?? null)
+        ? trim($headerUser['email'])
+        : '';
+    $headerAccountRole = ($headerUser['role'] ?? '') === 'admin'
+        ? 'Quản trị viên'
+        : 'Khách hàng';
     $storeAddress = trim((string) ($_ENV['STORE_ADDRESS'] ?? ''));
     $storePhone = trim((string) ($_ENV['STORE_PHONE'] ?? ''));
     $storeEmail = trim((string) ($_ENV['STORE_EMAIL'] ?? ''));
@@ -122,13 +128,7 @@
                             </span>
                         <?php endif; ?>
                     </a>
-                    <a href="/account">Tài khoản</a>
-                    <a href="/admin/categories">Danh mục</a>
-                    <a href="/admin/inventory">Kho</a>
-                    <a href="/admin/coupons">Mã giảm giá</a>
-                    <a href="/admin/reports">Báo cáo</a>
                 <?php else: ?>
-                    <a href="/account">Tài khoản</a>
                     <a href="/orders">Đơn hàng</a>
                 <?php endif; ?>
             <?php else: ?>
@@ -136,22 +136,46 @@
             <?php endif; ?>
         </nav>
         <div class="header-account">
-            <?php if ($headerAccountName !== ''): ?>
-                <p class="site-tagline site-account-name">Xin chào, <?= e($headerAccountName) ?></p>
+            <?php if (is_array($headerUser)): ?>
+                <div class="header-account-menu" data-account-menu>
+                    <button class="header-account-button" type="button" data-account-toggle
+                            aria-expanded="false" aria-controls="header-account-dropdown">
+                        <span class="header-account-avatar" aria-hidden="true">
+                            <?= ($headerUser['role'] ?? '') === 'admin'
+                                ? 'A'
+                                : e(mb_strtoupper(mb_substr($headerAccountName, 0, 1, 'UTF-8'), 'UTF-8')) ?>
+                        </span>
+                        <span class="header-account-button-copy">
+                            <?php if (($headerUser['role'] ?? '') === 'admin'): ?>
+                                <strong>Quản trị</strong>
+                            <?php else: ?>
+                                <strong><?= e($headerAccountName) ?></strong>
+                                <small><?= e($headerAccountRole) ?></small>
+                            <?php endif; ?>
+                        </span>
+                        <span class="header-account-chevron" aria-hidden="true">⌄</span>
+                    </button>
+                    <div class="header-account-dropdown" id="header-account-dropdown" data-account-dropdown hidden>
+                        <?php if (($headerUser['role'] ?? '') === 'admin'): ?>
+                            <a href="/admin">Khu vực quản trị</a>
+                        <?php else: ?>
+                            <div class="header-account-details">
+                                <strong><?= e($headerAccountName) ?></strong>
+                                <span><?= e($headerAccountEmail) ?></span>
+                                <small>Vai trò: <?= e($headerAccountRole) ?></small>
+                            </div>
+                            <a href="/account">Thông tin tài khoản</a>
+                            <a href="/account/password">Đổi mật khẩu</a>
+                            <a href="/orders">Đơn hàng của tôi</a>
+                        <?php endif; ?>
+                        <form class="header-logout-form" method="post" action="/logout">
+                            <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                            <button class="header-logout-button" type="submit">Đăng xuất</button>
+                        </form>
+                    </div>
+                </div>
             <?php else: ?>
                 <p class="site-tagline">Thức ăn cho chó và mèo</p>
-            <?php endif; ?>
-            <?php if (is_array($headerUser)): ?>
-                <form class="header-logout-form" method="post" action="/logout">
-                    <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
-                    <button class="header-logout-button" type="submit" aria-label="Đăng xuất" title="Đăng xuất">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5" />
-                            <path d="M17 16l4-4-4-4" />
-                            <path d="M21 12H9" />
-                        </svg>
-                    </button>
-                </form>
             <?php endif; ?>
         </div>
     </header>

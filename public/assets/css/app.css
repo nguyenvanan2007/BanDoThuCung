@@ -168,10 +168,9 @@ body.storefront {
 }
 
 .header-account {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
+    justify-content: flex-end;
 }
 
 .header-account .site-tagline {
@@ -179,38 +178,138 @@ body.storefront {
     text-align: center;
 }
 
+.header-account-menu {
+    position: relative;
+}
+
+.header-account-button {
+    display: flex;
+    min-width: 11rem;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.35rem 0.55rem 0.35rem 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: #30343a;
+    background: #fff;
+    cursor: pointer;
+}
+
+.header-account-button:hover,
+.header-account-button[aria-expanded="true"] {
+    border-color: #aebdc3;
+    background: #f8fbfc;
+}
+
+.header-account-avatar {
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex: 0 0 2.35rem;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--primary);
+    font-weight: 800;
+}
+
+.header-account-button-copy {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 0.05rem;
+    text-align: left;
+}
+
+.header-account-button-copy strong,
+.header-account-button-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.header-account-button-copy strong {
+    max-width: 8rem;
+    font-size: 0.86rem;
+}
+
+.header-account-button-copy small {
+    color: var(--text-soft);
+    font-size: 0.72rem;
+}
+
+.header-account-chevron {
+    color: var(--text-soft);
+    font-size: 1rem;
+}
+
+.header-account-dropdown {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 0.55rem);
+    right: 0;
+    width: 18rem;
+    padding: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 0.8rem;
+    background: #fff;
+    box-shadow: 0 14px 38px rgb(31 67 83 / 18%);
+}
+
+.header-account-dropdown[hidden] {
+    display: none;
+}
+
+.header-account-details {
+    display: grid;
+    gap: 0.2rem;
+    margin-bottom: 0.35rem;
+    padding: 0.65rem 0.7rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.header-account-details strong {
+    color: #30343a;
+}
+
+.header-account-details span,
+.header-account-details small {
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+}
+
+.header-account-dropdown > a {
+    display: block;
+    padding: 0.65rem 0.7rem;
+    border-radius: 0.55rem;
+    color: #344850;
+    text-decoration: none;
+}
+
+.header-account-dropdown > a:hover {
+    background: #edf4f6;
+    color: var(--primary-dark);
+}
+
 .header-logout-form {
     margin: 0;
 }
 
 .header-logout-button {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 0.65rem;
-    color: var(--primary);
-    background: #fff;
+    width: 100%;
+    min-height: 2.45rem;
+    margin-top: 0.35rem;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    color: #b42332;
+    background: transparent;
     cursor: pointer;
-    transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+    font-weight: 700;
 }
 
 .header-logout-button:hover {
-    border-color: #efc0c0;
-    color: #b42332;
     background: #fff5f5;
-}
-
-.header-logout-button svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
 }
 
 .home-banner,
@@ -2261,7 +2360,27 @@ main > .form-errors {
     }
 
     .header-account {
-        width: 100%;
+        width: auto;
+        margin-left: auto;
+    }
+
+    .header-account-button {
+        min-width: 0;
+        width: 2.75rem;
+        height: 2.75rem;
+        justify-content: center;
+        padding: 0.2rem;
+        border-radius: 50%;
+    }
+
+    .header-account-button-copy,
+    .header-account-chevron {
+        display: none;
+    }
+
+    .header-account-avatar {
+        width: 2.35rem;
+        height: 2.35rem;
     }
 
     .filter-panel,

@@ -337,4 +337,36 @@
             submitAddToCart(form, false);
         });
     });
+
+    const accountMenu = document.querySelector('[data-account-menu]');
+    const accountToggle = accountMenu?.querySelector('[data-account-toggle]');
+    const accountDropdown = accountMenu?.querySelector('[data-account-dropdown]');
+
+    if (accountMenu && accountToggle instanceof HTMLButtonElement && accountDropdown instanceof HTMLElement) {
+        const closeAccountMenu = (returnFocus = false) => {
+            accountDropdown.hidden = true;
+            accountToggle.setAttribute('aria-expanded', 'false');
+            if (returnFocus) {
+                accountToggle.focus();
+            }
+        };
+
+        accountToggle.addEventListener('click', () => {
+            const isOpen = !accountDropdown.hidden;
+            accountDropdown.hidden = isOpen;
+            accountToggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        });
+
+        document.addEventListener('click', (event) => {
+            if (event.target instanceof Node && !accountMenu.contains(event.target)) {
+                closeAccountMenu();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !accountDropdown.hidden) {
+                closeAccountMenu(true);
+            }
+        });
+    }
 })();
