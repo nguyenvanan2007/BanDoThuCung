@@ -1609,6 +1609,26 @@ main > .form-errors {
     margin-bottom: 5rem;
 }
 
+.orders-search {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.orders-search > label {
+    font-weight: 700;
+}
+
+.orders-search > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.orders-search input {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
 .checkout-main {
     min-width: 0;
 }

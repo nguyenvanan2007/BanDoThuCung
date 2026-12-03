@@ -68,19 +68,33 @@ final class AdminOrderManager
         )->fetchColumn();
     }
 
-    public function findAll(): array
+    public function findAll(string $orderNumber = ''): array
     {
-        $statement = $this->connection->query(
+        $sql =
             'SELECT o.id, o.order_number, o.recipient_name, o.total_vnd, o.status, o.created_at,'
-            . ' o.payment_method, o.payment_status, o.discount_vnd, u.name AS customer_name,'
+            . ' o.cancellation_reason, o.payment_method, o.payment_status, o.discount_vnd, u.name AS customer_name,'
             . ' (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count,'
             . " (SELECT COUNT(*) FROM order_return_requests r WHERE r.order_id = o.id AND r.status = 'pending')"
             . ' AS pending_return_count'
             . ' FROM orders o INNER JOIN users u ON u.id = o.user_id'
-            . ' ORDER BY o.created_at DESC, o.id DESC'
-        );
+            . ($orderNumber !== '' ? ' WHERE o.order_number LIKE :order_number' : '')
+            . ' ORDER BY o.created_at DESC, o.id DESC';
+        $statement = $this->connection->prepare($sql);
+        if ($orderNumber !== '') {
+            $statement->bindValue('order_number', '%' . $orderNumber . '%');
+        }
+        $statement->execute();
 
         return $statement->fetchAll();
+    }
+
+    public function findActiveAdminEmails(): array
+    {
+        $statement = $this->connection->query(
+            "SELECT email FROM users WHERE role = 'admin' AND is_active = 1 ORDER BY id ASC"
+        );
+
+        return array_map('strval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function findById(string $id): ?array
@@ -88,7 +102,7 @@ final class AdminOrderManager
         $statement = $this->connection->prepare(
             'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.customer_note,'
             .             ' o.subtotal_vnd, o.shipping_fee_vnd, o.discount_vnd, o.coupon_code, o.total_vnd,'
-            . ' o.payment_method, o.payment_status, o.status, o.created_at,'
+            . ' o.payment_method, o.payment_status, o.status, o.cancellation_reason, o.created_at,'
             . ' u.name AS customer_name, u.email AS customer_email'
             . ' FROM orders o INNER JOIN users u ON u.id = o.user_id'
             . ' WHERE o.id = :id LIMIT 1'
@@ -167,9 +181,9 @@ final class AdminOrderManager
         return self::CUSTOMER_STATUS_TRANSITIONS[$status] ?? [];
     }
 
-    public function cancelForCustomer(string $orderId, string $customerUserId): bool
+    public function cancelForCustomer(string $orderId, string $customerUserId, string $reason): bool
     {
-        return $this->updateStatus($orderId, 'cancelled', $customerUserId, $customerUserId);
+        return $this->updateStatus($orderId, 'cancelled', $customerUserId, $customerUserId, $reason);
     }
 
     public function customerConfirmReceipt(string $orderId, string $customerUserId): bool
@@ -471,13 +485,19 @@ final class AdminOrderManager
         string $orderId,
         string $nextStatus,
         string $changedByUserId,
-        ?string $customerUserId = null
+        ?string $customerUserId = null,
+        ?string $cancellationReason = null
     ): bool {
         if (!in_array($nextStatus, array_keys(self::STATUS_TRANSITIONS), true)) {
             throw new DomainException('Trạng thái đơn hàng không hợp lệ.');
         }
         if ($customerUserId === null && $nextStatus === 'completed') {
             throw new DomainException('Chỉ khách hàng xác nhận nhận hàng mới được hoàn tất đơn.');
+        }
+        if ($customerUserId !== null && $nextStatus === 'cancelled'
+            && (mb_strlen(trim((string) $cancellationReason)) < 3
+                || mb_strlen(trim((string) $cancellationReason)) > 500)) {
+            throw new DomainException('Lý do hủy đơn cần có từ 3 đến 500 ký tự.');
         }
 
         $this->connection->beginTransaction();
@@ -537,7 +557,7 @@ final class AdminOrderManager
                 $this->restoreOrderStock($orderId, $changedByUserId, 'cancellation', 'Hủy đơn hàng');
             }
 
-            $this->setOrderStatus($orderId, $nextStatus, $changedByUserId);
+            $this->setOrderStatus($orderId, $nextStatus, $changedByUserId, $cancellationReason);
             $this->connection->commit();
 
             return true;
@@ -599,10 +619,17 @@ final class AdminOrderManager
         }
     }
 
-    private function setOrderStatus(string $orderId, string $nextStatus, ?string $changedByUserId): void
+    private function setOrderStatus(
+        string $orderId,
+        string $nextStatus,
+        ?string $changedByUserId,
+        ?string $cancellationReason = null
+    ): void
     {
         $update = $this->connection->prepare(
             'UPDATE orders SET status = :status,'
+            . ' cancellation_reason = CASE WHEN :cancellation_reason_status = \'cancelled\''
+            . ' THEN :cancellation_reason ELSE cancellation_reason END,'
             . " completed_at = CASE WHEN :completed_status = 'completed' THEN NOW() ELSE completed_at END,"
             . ' payment_status = CASE'
             . " WHEN :cancel_status = 'cancelled' AND payment_status IN ('unpaid', 'pending')"
@@ -610,6 +637,8 @@ final class AdminOrderManager
         );
         $update->execute([
             'status' => $nextStatus,
+            'cancellation_reason_status' => $nextStatus,
+            'cancellation_reason' => $cancellationReason,
             'completed_status' => $nextStatus,
             'cancel_status' => $nextStatus,
             'id' => $orderId,

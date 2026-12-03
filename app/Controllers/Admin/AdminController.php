@@ -371,9 +371,11 @@ final class AdminController extends Controller
             return;
         }
 
+        $orderNumber = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
         $this->render('admin/orders/index', [
             'title' => 'Quản lý đơn hàng | TPet',
-            'orders' => (new AdminOrderManager(Database::connection()))->findAll(),
+            'orders' => (new AdminOrderManager(Database::connection()))->findAll($orderNumber),
+            'orderNumber' => $orderNumber,
         ]);
     }
 

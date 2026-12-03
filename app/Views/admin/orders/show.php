@@ -7,12 +7,60 @@
 <section class="page-heading">
     <p class="eyebrow"><a href="/admin">Quản trị</a> / <a href="/admin/orders">Đơn hàng</a></p>
     <h1>Đơn <?= e($order['order_number']) ?></h1>
-    <p class="page-description">
-        Trạng thái đơn: <strong><?= e(order_status_label((string) $order['status'])) ?></strong>
-        · Thanh toán: <strong><?= e(payment_method_label((string) $order['payment_method'])) ?></strong>
-        · <?= e(payment_status_label((string) $order['payment_status'])) ?>
-    </p>
+    <p class="page-description">Xem thông tin và xử lý đơn hàng tại đây.</p>
 </section>
+
+<section class="admin-order-action-bar" aria-label="Thao tác nhanh cho đơn hàng">
+    <div class="admin-order-action-status">
+        <span class="admin-order-action-caption">Trạng thái đơn</span>
+        <span class="order-status order-status-<?= e($order['status']) ?>">
+            <?= e(order_status_label((string) $order['status'])) ?>
+        </span>
+        <span class="admin-order-payment-status">
+            <?= e(payment_method_label((string) $order['payment_method'])) ?> ·
+            <?= e(payment_status_label((string) $order['payment_status'])) ?>
+        </span>
+    </div>
+    <div class="admin-order-action-controls">
+        <?php if ($nextStatuses !== []): ?>
+            <form class="admin-order-status-update" method="post" action="/admin/orders/<?= e($order['id']) ?>/status"
+                  onsubmit="return confirm('Cập nhật trạng thái đơn hàng này?')">
+                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                <label for="status">Chuyển trạng thái</label>
+                <div class="admin-order-action-inputs">
+                    <select id="status" name="status" required>
+                        <?php foreach ($nextStatuses as $status): ?>
+                            <option value="<?= e($status) ?>"><?= e(order_status_label($status)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button class="button" type="submit">Cập nhật</button>
+                </div>
+            </form>
+        <?php endif; ?>
+        <?php if ($order['payment_method'] === 'cod'
+            && $order['payment_status'] === 'unpaid'
+            && in_array($order['status'], ['shipping', 'delivered', 'completed'], true)): ?>
+            <form class="admin-order-payment-action" method="post" action="/admin/orders/<?= e($order['id']) ?>/cod-paid"
+                  onsubmit="return confirm('Xác nhận đã thu tiền COD cho đơn hàng này?')">
+                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                <button class="button secondary-button" type="submit">Ghi nhận đã thu COD</button>
+            </form>
+        <?php endif; ?>
+        <?php if ($nextStatuses === []): ?>
+            <span class="admin-terminal-status">Đơn hàng đã kết thúc, không thể đổi trạng thái.</span>
+        <?php endif; ?>
+        <a class="button secondary-button" href="/admin/orders">Danh sách đơn</a>
+    </div>
+</section>
+
+<?php if ($order['status'] === 'cancelled'
+    && is_string($order['cancellation_reason'] ?? null)
+    && trim($order['cancellation_reason']) !== ''): ?>
+    <section class="admin-content-card admin-order-cancellation-notice" aria-label="Lý do khách hàng hủy đơn">
+        <h2>Khách hàng đã hủy đơn</h2>
+        <p><strong>Lý do:</strong> <?= e($order['cancellation_reason']) ?></p>
+    </section>
+<?php endif; ?>
 
 <section class="admin-order-layout">
     <div class="admin-content-card">
@@ -86,16 +134,6 @@
             <small><?= e($order['refund']['processed_at']) ?> · <?= e($order['refund']['processed_by_name'] ?? 'Quản trị viên') ?></small>
         <?php endif; ?>
 
-        <?php if ($order['payment_method'] === 'cod'
-            && $order['payment_status'] === 'unpaid'
-            && in_array($order['status'], ['shipping', 'delivered', 'completed'], true)): ?>
-            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/cod-paid"
-                  onsubmit="return confirm('Xác nhận đã thu tiền COD cho đơn hàng này?')">
-                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
-                <button class="button" type="submit">Ghi nhận đã thu tiền COD</button>
-            </form>
-        <?php endif; ?>
-
         <?php if ($order['payment_status'] === 'paid'
             && in_array($order['status'], ['completed', 'returned', 'cancelled'], true)): ?>
             <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/refund"
@@ -156,21 +194,6 @@
             </section>
         <?php endif; ?>
 
-        <?php if ($nextStatuses !== []): ?>
-            <form class="admin-status-form" method="post" action="/admin/orders/<?= e($order['id']) ?>/status"
-                  onsubmit="return confirm('Cập nhật trạng thái đơn hàng này?')">
-                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
-                <label for="status">Cập nhật trạng thái</label>
-                <select id="status" name="status" required>
-                    <?php foreach ($nextStatuses as $status): ?>
-                        <option value="<?= e($status) ?>"><?= e(order_status_label($status)) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button class="button" type="submit">Cập nhật đơn hàng</button>
-            </form>
-        <?php else: ?>
-            <p class="admin-terminal-status">Đơn hàng đã kết thúc, không thể đổi trạng thái.</p>
-        <?php endif; ?>
     </aside>
 </section>
 

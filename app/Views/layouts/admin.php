@@ -34,7 +34,9 @@ $adminNavigation = [
     <div class="admin-shell">
         <aside class="admin-sidebar">
             <a class="admin-brand" href="/admin" aria-label="TPet - Khu vực quản trị">
-                <span class="admin-brand-mark" aria-hidden="true">TP</span>
+                <span class="admin-brand-mark" aria-hidden="true">
+                    <img src="/assets/images/logo/tpet-logo.png" alt="">
+                </span>
                 <span class="admin-brand-copy">
                     <strong>TPet</strong>
                     <small>QUẢN TRỊ</small>

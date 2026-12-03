@@ -1,6 +1,7 @@
 <?php
 /**
  * @var array<int,array<string,mixed>> $orders
+ * @var string $orderNumber
  */
 ?>
 <section class="page-heading">
@@ -10,11 +11,27 @@
 </section>
 
 <section class="orders-page">
+    <form class="orders-search" method="get" action="/orders" role="search">
+        <label for="customer-order-search">Tìm theo mã đơn</label>
+        <div>
+            <input id="customer-order-search" name="q" type="search" maxlength="32"
+                   value="<?= e($orderNumber ?? '') ?>" placeholder="Nhập mã đơn hàng">
+            <button class="button" type="submit">Tìm kiếm</button>
+            <?php if (($orderNumber ?? '') !== ''): ?>
+                <a class="button secondary-button" href="/orders">Xóa tìm kiếm</a>
+            <?php endif; ?>
+        </div>
+    </form>
     <?php if ($orders === []): ?>
         <div class="empty-state">
-            <h2>Bạn chưa có đơn hàng</h2>
-            <p>Các đơn hàng sau khi đặt sẽ xuất hiện ở đây.</p>
-            <a class="button" href="/">Xem sản phẩm</a>
+            <?php if (($orderNumber ?? '') !== ''): ?>
+                <h2>Không tìm thấy đơn hàng</h2>
+                <p>Không có đơn nào khớp với mã “<?= e($orderNumber) ?>”.</p>
+            <?php else: ?>
+                <h2>Bạn chưa có đơn hàng</h2>
+                <p>Các đơn hàng sau khi đặt sẽ xuất hiện ở đây.</p>
+                <a class="button" href="/">Xem sản phẩm</a>
+            <?php endif; ?>
         </div>
     <?php else: ?>
         <div class="orders-table-wrap">

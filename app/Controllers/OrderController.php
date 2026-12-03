@@ -20,12 +20,14 @@ final class OrderController extends Controller
             return;
         }
 
+        $orderNumber = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
         $orders = (new Order(Database::connection()))
-            ->findAllForCustomer((string) $_SESSION['user']['id']);
+            ->findAllForCustomer((string) $_SESSION['user']['id'], $orderNumber);
 
         $this->render('orders/index', [
             'title' => 'Đơn hàng của tôi | TPet',
             'orders' => $orders,
+            'orderNumber' => $orderNumber,
         ]);
     }
 
@@ -76,6 +78,13 @@ final class OrderController extends Controller
             $this->flashError('Vui lòng xác nhận trước khi hủy đơn hàng.');
             $this->redirect('/orders/' . rawurlencode($orderId));
         }
+        $reason = isset($_POST['reason']) && is_string($_POST['reason'])
+            ? trim($_POST['reason'])
+            : '';
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
+            $this->flashError('Lý do hủy đơn cần có từ 3 đến 500 ký tự.');
+            $this->redirect('/orders/' . rawurlencode($orderId));
+        }
 
         $userId = (string) $_SESSION['user']['id'];
         $orderModel = new Order(Database::connection());
@@ -87,7 +96,7 @@ final class OrderController extends Controller
 
         $manager = new AdminOrderManager(Database::connection());
         try {
-            $changed = $manager->cancelForCustomer($orderId, $userId);
+            $changed = $manager->cancelForCustomer($orderId, $userId, $reason);
         } catch (DomainException $exception) {
             $this->flashError($exception->getMessage());
             $this->redirect('/orders/' . rawurlencode($orderId));
@@ -100,10 +109,17 @@ final class OrderController extends Controller
 
         $updatedOrder = $orderModel->findForCustomer($userId, $orderId);
         if ($updatedOrder !== null) {
+            $mailer = new OrderNotificationMailer();
             OrderNotificationMailer::attempt(
-                static fn () => (new OrderNotificationMailer())->sendStatusUpdate($updatedOrder),
+                static fn () => $mailer->sendStatusUpdate($updatedOrder),
                 'customer cancellation ' . $orderId
             );
+            foreach ($manager->findActiveAdminEmails() as $adminEmail) {
+                OrderNotificationMailer::attempt(
+                    static fn () => $mailer->sendAdminCancellationNotice($updatedOrder, $adminEmail),
+                    'admin cancellation ' . $orderId
+                );
+            }
         }
         $this->flashSuccess('Đã hủy đơn hàng.');
 

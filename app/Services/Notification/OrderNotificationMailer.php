@@ -48,6 +48,17 @@ final class OrderNotificationMailer
         );
     }
 
+    public function sendAdminCancellationNotice(array $order, string $adminEmail): void
+    {
+        $this->send(
+            $order,
+            'Khách hàng đã hủy đơn ' . (string) $order['order_number'],
+            'Khách hàng ' . (string) $order['customer_name'] . ' vừa hủy đơn hàng.'
+                . "\nLý do: " . (string) ($order['cancellation_reason'] ?? ''),
+            $adminEmail
+        );
+    }
+
     public function sendPaymentUpdate(array $order): void
     {
         $this->send(
@@ -103,9 +114,14 @@ final class OrderNotificationMailer
         );
     }
 
-    private function send(array $order, string $subject, string $message): void
+    private function send(
+        array $order,
+        string $subject,
+        string $message,
+        ?string $recipientOverride = null
+    ): void
     {
-        $recipient = $order['customer_email'] ?? null;
+        $recipient = $recipientOverride ?? ($order['customer_email'] ?? null);
         if (!is_string($recipient) || filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('Địa chỉ email nhận thông báo đơn hàng không hợp lệ.');
         }

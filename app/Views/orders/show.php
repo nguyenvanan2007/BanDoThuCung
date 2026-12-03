@@ -37,10 +37,18 @@
     </div>
 <?php endif; ?>
 
+<?php if ($order['status'] === 'cancelled' && is_string($order['cancellation_reason'] ?? null)): ?>
+    <section class="order-cancel-panel">
+        <p><strong>Lý do hủy:</strong> <?= e($order['cancellation_reason']) ?></p>
+    </section>
+<?php endif; ?>
+
 <?php if ($canCancel): ?>
     <section class="order-cancel-panel">
         <form method="post" action="/orders/<?= e($order['id']) ?>/cancel">
             <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+            <label for="cancel-reason">Lý do hủy đơn</label>
+            <textarea id="cancel-reason" name="reason" rows="3" minlength="3" maxlength="500" required></textarea>
             <label>
                 <input name="confirm_cancel" type="checkbox" value="1" required>
                 Tôi xác nhận muốn hủy đơn hàng này

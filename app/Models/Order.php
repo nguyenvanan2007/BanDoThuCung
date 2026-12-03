@@ -376,14 +376,20 @@ final class Order
         }
     }
 
-    public function findAllForCustomer(string $userId): array
+    public function findAllForCustomer(string $userId, string $orderNumber = ''): array
     {
-        $statement = $this->connection->prepare(
+        $sql =
             'SELECT o.id, o.order_number, o.total_vnd, o.status, o.payment_status, o.created_at,'
             . ' (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count'
-            . ' FROM orders o WHERE o.user_id = :user_id ORDER BY o.created_at DESC, o.id DESC'
-        );
-        $statement->execute(['user_id' => $userId]);
+            . ' FROM orders o WHERE o.user_id = :user_id'
+            . ($orderNumber !== '' ? ' AND o.order_number LIKE :order_number' : '')
+            . ' ORDER BY o.created_at DESC, o.id DESC';
+        $statement = $this->connection->prepare($sql);
+        $statement->bindValue('user_id', $userId);
+        if ($orderNumber !== '') {
+            $statement->bindValue('order_number', '%' . $orderNumber . '%');
+        }
+        $statement->execute();
 
         return $statement->fetchAll();
     }
@@ -393,7 +399,7 @@ final class Order
         $statement = $this->connection->prepare(
             'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.customer_note, o.subtotal_vnd,'
             . ' o.shipping_fee_vnd, o.discount_vnd, o.coupon_code, o.total_vnd, o.payment_method,'
-            . ' o.payment_status, o.status, o.created_at,'
+            . ' o.payment_status, o.status, o.cancellation_reason, o.created_at,'
             . ' (SELECT pt.transaction_ref FROM payment_transactions pt'
             . ' WHERE pt.order_id = o.id AND pt.provider = \'SEPAY\''
             . ' ORDER BY pt.id DESC LIMIT 1) AS payment_reference,'
