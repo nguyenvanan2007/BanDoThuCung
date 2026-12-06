@@ -4,6 +4,16 @@
  */
 $packageSize = null;
 $packageDetails = $product['name'] . ' ' . $product['description'];
+$isIllustrativeImage = in_array($product['sku'], [
+    'DKLFGKW3323',
+    'JIODJGIOD32432',
+    'TPET-CAT-DRY-450G-001',
+    'TPET-CAT-WET-85G-001',
+    'TPET-DOG-DRY-PUPPY-13KG-001',
+    'TPET-DOG-WET-PUPPY-130G-001',
+    'TPET-CAT-DRY-MEO-KITTEN-400G-001',
+    'TPET-CAT-WET-MEO-DELITE-70G-001',
+], true);
 if (preg_match('/(?<![A-Z0-9])(\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l))\b/i', $packageDetails, $packageMatch) === 1) {
     $packageSize = trim($packageMatch[1]);
 }
@@ -50,6 +60,9 @@ if (preg_match('/(?<![A-Z0-9])(\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l))\b/i', $packageDe
         <?php else: ?>
             <span aria-hidden="true"><?= e($product['icon']) ?></span>
             <small>Chưa có ảnh sản phẩm</small>
+        <?php endif; ?>
+        <?php if ($isIllustrativeImage && $product['images'] !== []): ?>
+            <small>Ảnh minh họa, không phải bao bì sản phẩm.</small>
         <?php endif; ?>
     </div>
     <div class="product-detail-copy">
@@ -130,8 +143,8 @@ if (preg_match('/(?<![A-Z0-9])(\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l))\b/i', $packageDe
         <h2 id="product-description-title">Mô tả sản phẩm</h2>
         <p><?= e($product['description']) ?></p>
         <p class="product-data-note">
-            Thông tin thành phần và hướng dẫn sử dụng chưa được cửa hàng cung cấp.
-            Vui lòng kiểm tra nhãn bao bì trước khi sử dụng.
+            Thông tin được tổng hợp từ trang hãng hoặc nhà bán lẻ; công thức và bao bì có thể thay đổi.
+            Vui lòng đối chiếu nhãn sản phẩm thực tế trước khi sử dụng.
         </p>
     </section>
 <?php endif; ?>

@@ -122,6 +122,16 @@
             <div class="product-grid">
                 <?php foreach ($products as $product): ?>
                     <?php
+                    $isIllustrativeImage = in_array($product['sku'], [
+                        'DKLFGKW3323',
+                        'JIODJGIOD32432',
+                        'TPET-CAT-DRY-450G-001',
+                        'TPET-CAT-WET-85G-001',
+                        'TPET-DOG-DRY-PUPPY-13KG-001',
+                        'TPET-DOG-WET-PUPPY-130G-001',
+                        'TPET-CAT-DRY-MEO-KITTEN-400G-001',
+                        'TPET-CAT-WET-MEO-DELITE-70G-001',
+                    ], true);
                     $cartItemsForProduct = $_SESSION['cart_items'] ?? [];
                     $quantityInCart = 0;
                     if (is_array($cartItemsForProduct)) {
@@ -152,6 +162,7 @@
                                 <span class="product-label">
                                     <?= e($product['speciesLabel']) ?> · <?= e($product['categoryLabel']) ?>
                                     <?= $product['isDemo'] ? ' · DEMO' : '' ?>
+                                    <?= $isIllustrativeImage ? ' · Ảnh minh họa' : '' ?>
                                 </span>
                                 <?php if (!$product['isDemo']): ?>
                                     <span class="product-stock-status <?= $product['stockQuantity'] > 0 ? 'in-stock' : 'out-of-stock' ?>">
