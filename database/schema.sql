@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS orders (
     shipping_address VARCHAR(500) NOT NULL,
     customer_note VARCHAR(1000) NULL,
     cancellation_reason VARCHAR(500) NULL,
+    cancellation_rejection_reason VARCHAR(500) NULL,
     subtotal_vnd BIGINT UNSIGNED NOT NULL,
     shipping_fee_vnd BIGINT UNSIGNED NOT NULL DEFAULT 0,
     discount_vnd BIGINT UNSIGNED NOT NULL DEFAULT 0,

@@ -52,8 +52,8 @@ final class OrderNotificationMailer
     {
         $this->send(
             $order,
-            'Khách hàng đã hủy đơn ' . (string) $order['order_number'],
-            'Khách hàng ' . (string) $order['customer_name'] . ' vừa hủy đơn hàng.'
+            'Khách yêu cầu hủy đơn ' . (string) $order['order_number'],
+            'Khách hàng ' . (string) $order['customer_name'] . ' vừa gửi yêu cầu hủy đơn hàng.'
                 . "\nLý do: " . (string) ($order['cancellation_reason'] ?? ''),
             $adminEmail
         );

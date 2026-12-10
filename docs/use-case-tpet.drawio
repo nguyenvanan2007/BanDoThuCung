@@ -1,0 +1,95 @@
+<mxfile host="app.diagrams.net" modified="2026-12-10T17:33:00.000Z" agent="TPet Use Case Generator" version="24.7.17">
+  <diagram id="tpet-use-case" name="Use Case TPet">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="Hệ thống cửa hàng TPet" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="250" y="40" width="900" height="800" as="geometry"/>
+        </mxCell>
+        <mxCell id="guest" value="Khách truy cập" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="120" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="customer" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="390" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="390" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-login" value="Đăng ký / Đăng nhập" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="100" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-products" value="Xem danh mục và sản phẩm" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="200" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-search" value="Tìm kiếm / Lọc sản phẩm" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="200" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-cart" value="Quản lý giỏ hàng" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="310" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-coupon" value="Áp dụng mã giảm giá" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="310" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-checkout" value="Đặt hàng" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="420" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-payment" value="Thanh toán COD / SePay" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="420" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-orders" value="Xem và theo dõi đơn hàng" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="530" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-cancel" value="Hủy đơn / Yêu cầu hủy" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="530" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-confirm" value="Xác nhận nhận hàng" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="640" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-return" value="Yêu cầu đổi / trả hàng" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="640" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-account" value="Quản lý tài khoản / Mật khẩu" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="740" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-orders" value="Quản lý đơn hàng" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="310" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-confirm" value="Xác nhận / Từ chối hủy đơn" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="420" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-product" value="Quản lý sản phẩm / Danh mục" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="530" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-stock" value="Quản lý tồn kho" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="640" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-coupon" value="Quản lý mã giảm giá" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="740" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-user" value="Quản lý tài khoản" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="100" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-report" value="Xem báo cáo / Doanh thu" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="200" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="edgeGuest1" style="endArrow=none;" edge="1" parent="1" source="guest" target="uc-products"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeGuest2" style="endArrow=none;" edge="1" parent="1" source="guest" target="uc-login"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer1" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-cart"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer2" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-checkout"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer3" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-orders"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer4" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-cancel"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer5" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-confirm"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer6" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-return"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeCustomer7" style="endArrow=none;" edge="1" parent="1" source="customer" target="uc-account"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin1" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-orders"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin2" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-confirm"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin3" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-product"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin4" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-stock"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin5" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-coupon"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin6" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-user"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="edgeAdmin7" style="endArrow=none;" edge="1" parent="1" source="admin" target="uc-admin-report"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

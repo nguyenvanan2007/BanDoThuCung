@@ -52,7 +52,13 @@ final class OrderController extends Controller
         $this->render('orders/show', [
             'title' => 'Chi tiết đơn hàng ' . $order['order_number'] . ' | TPet',
             'order' => $order,
-            'canCancel' => $order['status'] === 'pending' && $order['payment_status'] !== 'paid',
+            'canCancel' => in_array($order['status'], ['pending', 'confirmed'], true)
+                && $order['payment_status'] !== 'paid'
+                && (!is_string($order['cancellation_reason'] ?? null)
+                    || trim($order['cancellation_reason']) === ''),
+            'cancellationPending' => in_array($order['status'], ['pending', 'confirmed'], true)
+                && is_string($order['cancellation_reason'] ?? null)
+                && trim($order['cancellation_reason']) !== '',
             'canConfirmReceipt' => $order['status'] === 'delivered'
                 && ($returnRequest === null || $returnRequest['status'] !== 'pending'),
             'canRequestReturn' => $order['status'] === 'delivered'
@@ -121,7 +127,9 @@ final class OrderController extends Controller
                 );
             }
         }
-        $this->flashSuccess('Đã hủy đơn hàng.');
+        $this->flashSuccess($updatedOrder !== null && $updatedOrder['status'] === 'cancelled'
+            ? 'Đơn hàng chưa được xác nhận nên đã được hủy ngay.'
+            : 'Đơn hàng đã được xác nhận. Yêu cầu hủy đã được gửi và đang chờ quản trị duyệt.');
 
         $this->redirect('/orders/' . rawurlencode($orderId));
     }

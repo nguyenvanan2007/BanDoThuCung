@@ -66,7 +66,7 @@
                                     && is_string($order['cancellation_reason'] ?? null)
                                     && trim($order['cancellation_reason']) !== ''): ?>
                                     <small class="admin-order-cancellation-reason">
-                                        Lý do: <?= e($order['cancellation_reason']) ?>
+                                        Yêu cầu hủy: <?= e($order['cancellation_reason']) ?>
                                     </small>
                                 <?php endif; ?>
                             </td>

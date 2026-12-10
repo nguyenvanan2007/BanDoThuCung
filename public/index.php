@@ -194,6 +194,26 @@ try {
         exit;
     }
 
+    if (preg_match('~\A/admin/orders/([1-9][0-9]*)/cancellation/approve\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new AdminController())->approveCustomerCancellation($matches[1]);
+            exit;
+        }
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
+    if (preg_match('~\A/admin/orders/([1-9][0-9]*)/cancellation/reject\z~', $route, $matches) === 1) {
+        if ($method === 'POST') {
+            (new AdminController())->rejectCustomerCancellation($matches[1]);
+            exit;
+        }
+        http_response_code(405);
+        header('Allow: POST');
+        exit;
+    }
+
     if (preg_match('~\A/admin/orders/([1-9][0-9]*)/return/approve\z~', $route, $matches) === 1) {
         if ($method === 'POST') {
             (new AdminController())->approveReturnRequest($matches[1]);

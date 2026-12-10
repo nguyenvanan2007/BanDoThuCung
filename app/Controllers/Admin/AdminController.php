@@ -379,6 +379,87 @@ final class AdminController extends Controller
         ]);
     }
 
+    public function approveCustomerCancellation(string $orderId): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->showForbidden();
+            return;
+        }
+
+        $manager = new AdminOrderManager(Database::connection());
+        $order = $manager->findById($orderId);
+        if ($order === null) {
+            $this->flashError('Không tìm thấy đơn hàng.');
+            $this->redirect('/admin/orders');
+        }
+        if ((string) $order['status'] !== 'pending'
+            || !is_string($order['cancellation_reason'] ?? null)
+            || trim($order['cancellation_reason']) === '') {
+            $this->flashError('Không có yêu cầu hủy đơn đang chờ duyệt.');
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+
+        try {
+            $changed = $manager->updateStatus(
+                $orderId,
+                'cancelled',
+                (string) $_SESSION['user']['id'],
+                null,
+                (string) $order['cancellation_reason']
+            );
+        } catch (DomainException $exception) {
+            $this->flashError($exception->getMessage());
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+
+        $this->notifyStatusAfterAdminAction($manager, $orderId, $changed
+            ? 'Đã đồng ý hủy đơn và hoàn lại tồn kho.'
+            : 'Đơn hàng đã được xử lý trước đó.');
+    }
+
+    public function rejectCustomerCancellation(string $orderId): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->showForbidden();
+            return;
+        }
+
+        $manager = new AdminOrderManager(Database::connection());
+        $rejectionReason = $this->postText('rejection_reason');
+        try {
+            $changed = $manager->rejectCustomerCancellation($orderId, $rejectionReason);
+        } catch (DomainException $exception) {
+            $this->flashError($exception->getMessage());
+            $this->redirect('/admin/orders/' . rawurlencode($orderId));
+        }
+
+        $this->notifyStatusAfterAdminAction($manager, $orderId, $changed
+            ? 'Đã từ chối yêu cầu hủy đơn.'
+            : 'Yêu cầu hủy đã được xử lý trước đó.');
+    }
+
+    private function notifyStatusAfterAdminAction(
+        AdminOrderManager $manager,
+        string $orderId,
+        string $successMessage
+    ): void {
+        $order = $manager->findById($orderId);
+        if ($order !== null) {
+            OrderNotificationMailer::attempt(
+                static fn () => (new OrderNotificationMailer())->sendStatusUpdate($order),
+                'admin cancellation decision ' . $orderId
+            );
+        }
+        $this->flashSuccess($successMessage);
+        $this->redirect('/admin/orders/' . rawurlencode($orderId));
+    }
+
     public function showOrder(string $orderId): void
     {
         if (!$this->requireAdmin()) {

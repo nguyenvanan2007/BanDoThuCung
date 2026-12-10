@@ -1,0 +1,220 @@
+Table users {
+  id bigint [pk, increment]
+  name varchar(100)
+  email varchar(190) [unique]
+  phone varchar(20)
+  shipping_address varchar(500)
+  password_hash varchar(255)
+  role varchar(10)
+  is_active boolean
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table product_categories {
+  id bigint [pk, increment]
+  name varchar(120)
+  slug varchar(140) [unique]
+  species varchar(10)
+  food_type varchar(10)
+  is_active boolean
+  created_at timestamp
+}
+
+Table products {
+  id bigint [pk, increment]
+  sku varchar(64) [unique]
+  name varchar(180)
+  species varchar(10)
+  food_type varchar(10)
+  category_id bigint
+  description text
+  image_path varchar(255)
+  price_vnd bigint
+  stock_quantity integer
+  low_stock_threshold integer
+  is_active boolean
+  is_demo boolean
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table product_images {
+  id bigint [pk, increment]
+  product_id bigint
+  image_path varchar(255)
+  sort_order smallint
+}
+
+Table product_variants {
+  id bigint [pk, increment]
+  product_id bigint
+  sku varchar(64) [unique]
+  name varchar(120)
+  price_vnd bigint
+  stock_quantity integer
+  is_active boolean
+}
+
+Table customer_cart_items {
+  user_id bigint
+  cart_key varchar(64)
+  quantity integer
+  updated_at timestamp
+  indexes {
+    (user_id, cart_key) [pk]
+  }
+}
+
+Table coupons {
+  id bigint [pk, increment]
+  code varchar(40) [unique]
+  discount_type varchar(20)
+  discount_value bigint
+  starts_at datetime
+  ends_at datetime
+  min_order_vnd bigint
+  max_uses integer
+  used_count integer
+  allow_stackable boolean
+  is_active boolean
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table orders {
+  id bigint [pk, increment]
+  user_id bigint
+  order_number varchar(32) [unique]
+  recipient_name varchar(100)
+  phone varchar(20)
+  shipping_address varchar(500)
+  customer_note varchar(1000)
+  cancellation_reason varchar(500)
+  cancellation_rejection_reason varchar(500)
+  subtotal_vnd bigint
+  shipping_fee_vnd bigint
+  discount_vnd bigint
+  coupon_id bigint
+  coupon_code varchar(40)
+  total_vnd bigint
+  payment_method varchar(20)
+  payment_status varchar(20)
+  status varchar(20)
+  created_at timestamp
+  updated_at timestamp
+  completed_at datetime
+}
+
+Table order_items {
+  id bigint [pk, increment]
+  order_id bigint
+  product_id bigint
+  product_variant_id bigint
+  product_sku varchar(64)
+  product_name varchar(180)
+  product_image_path varchar(255)
+  quantity integer
+  unit_price_vnd bigint
+  subtotal_vnd bigint
+}
+
+Table order_status_history {
+  id bigint [pk, increment]
+  order_id bigint
+  status varchar(20)
+  changed_by_user_id bigint
+  created_at timestamp
+}
+
+Table order_return_requests {
+  id bigint [pk, increment]
+  order_id bigint
+  requested_by_user_id bigint
+  reason varchar(500)
+  image_path varchar(255)
+  status varchar(20)
+  rejection_reason varchar(500)
+  reviewed_by_user_id bigint
+  reviewed_at datetime
+  received_by_user_id bigint
+  received_at datetime
+  received_note varchar(500)
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table coupon_redemptions {
+  id bigint [pk, increment]
+  coupon_id bigint
+  order_id bigint [unique]
+  user_id bigint
+  status varchar(20)
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table payment_transactions {
+  id bigint [pk, increment]
+  order_id bigint [unique]
+  provider varchar(30)
+  transaction_ref varchar(100) [unique]
+  amount_vnd bigint
+  status varchar(20)
+  response_code varchar(20)
+  provider_transaction_no varchar(100)
+  paid_at datetime
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table payment_refunds {
+  id bigint [pk, increment]
+  order_id bigint [unique]
+  amount_vnd bigint
+  status varchar(20)
+  note varchar(500)
+  processed_by_user_id bigint
+  created_at timestamp
+  processed_at datetime
+}
+
+Table inventory_movements {
+  id bigint [pk, increment]
+  product_id bigint
+  product_variant_id bigint
+  order_id bigint
+  changed_by_user_id bigint
+  movement_type varchar(20)
+  quantity_delta integer
+  quantity_before integer
+  quantity_after integer
+  reason varchar(255)
+  created_at timestamp
+}
+
+Ref: products.category_id > product_categories.id
+Ref: product_images.product_id > products.id
+Ref: product_variants.product_id > products.id
+Ref: customer_cart_items.user_id > users.id
+Ref: orders.user_id > users.id
+Ref: orders.coupon_id > coupons.id
+Ref: order_items.order_id > orders.id
+Ref: order_items.product_id > products.id
+Ref: order_items.product_variant_id > product_variants.id
+Ref: order_status_history.order_id > orders.id
+Ref: order_status_history.changed_by_user_id > users.id
+Ref: order_return_requests.order_id > orders.id
+Ref: order_return_requests.requested_by_user_id > users.id
+Ref: order_return_requests.reviewed_by_user_id > users.id
+Ref: order_return_requests.received_by_user_id > users.id
+Ref: coupon_redemptions.coupon_id > coupons.id
+Ref: coupon_redemptions.order_id > orders.id
+Ref: coupon_redemptions.user_id > users.id
+Ref: payment_transactions.order_id > orders.id
+Ref: payment_refunds.order_id > orders.id
+Ref: payment_refunds.processed_by_user_id > users.id
+Ref: inventory_movements.product_id > products.id
+Ref: inventory_movements.product_variant_id > product_variants.id
+Ref: inventory_movements.order_id > orders.id
+Ref: inventory_movements.changed_by_user_id > users.id

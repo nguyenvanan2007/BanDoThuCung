@@ -53,7 +53,30 @@
     </div>
 </section>
 
-<?php if ($order['status'] === 'cancelled'
+<?php $cancellationPending = in_array($order['status'], ['pending', 'confirmed'], true)
+    && is_string($order['cancellation_reason'] ?? null)
+    && trim($order['cancellation_reason']) !== ''; ?>
+
+<?php if ($cancellationPending): ?>
+    <section class="admin-content-card admin-order-cancellation-notice" aria-label="Yêu cầu hủy đơn của khách hàng">
+        <h2>Khách hàng yêu cầu hủy đơn</h2>
+        <p><strong>Lý do:</strong> <?= e($order['cancellation_reason']) ?></p>
+        <div class="admin-order-action-inputs">
+            <form method="post" action="/admin/orders/<?= e($order['id']) ?>/cancellation/approve"
+                  onsubmit="return confirm('Đồng ý hủy đơn và hoàn lại tồn kho?')">
+                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                <button class="button danger-button" type="submit">Đồng ý hủy</button>
+            </form>
+            <form method="post" action="/admin/orders/<?= e($order['id']) ?>/cancellation/reject"
+                  onsubmit="return confirm('Từ chối yêu cầu hủy đơn này?')">
+                <input type="hidden" name="_csrf_token" value="<?= e(csrf_token()) ?>">
+                <label for="cancellation-rejection-reason">Lý do từ chối</label>
+                <textarea id="cancellation-rejection-reason" name="rejection_reason" rows="3" minlength="3" maxlength="500" required></textarea>
+                <button class="button secondary-button" type="submit">Từ chối hủy</button>
+            </form>
+        </div>
+    </section>
+<?php elseif ($order['status'] === 'cancelled'
     && is_string($order['cancellation_reason'] ?? null)
     && trim($order['cancellation_reason']) !== ''): ?>
     <section class="admin-content-card admin-order-cancellation-notice" aria-label="Lý do khách hàng hủy đơn">

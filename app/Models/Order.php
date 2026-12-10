@@ -399,7 +399,7 @@ final class Order
         $statement = $this->connection->prepare(
             'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.customer_note, o.subtotal_vnd,'
             . ' o.shipping_fee_vnd, o.discount_vnd, o.coupon_code, o.total_vnd, o.payment_method,'
-            . ' o.payment_status, o.status, o.cancellation_reason, o.created_at,'
+            . ' o.payment_status, o.status, o.cancellation_reason, o.cancellation_rejection_reason, o.created_at,'
             . ' (SELECT pt.transaction_ref FROM payment_transactions pt'
             . ' WHERE pt.order_id = o.id AND pt.provider = \'SEPAY\''
             . ' ORDER BY pt.id DESC LIMIT 1) AS payment_reference,'

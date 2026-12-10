@@ -2,6 +2,7 @@
 /**
  * @var array<string,mixed> $order
  * @var bool $canCancel
+ * @var bool $cancellationPending
  * @var bool $canConfirmReceipt
  * @var bool $canRequestReturn
  * @var array<string,mixed>|null $returnRequest
@@ -37,7 +38,18 @@
     </div>
 <?php endif; ?>
 
-<?php if ($order['status'] === 'cancelled' && is_string($order['cancellation_reason'] ?? null)): ?>
+<?php if ($cancellationPending): ?>
+    <section class="order-cancel-panel">
+        <p><strong>Yêu cầu hủy đang chờ quản trị xác nhận.</strong></p>
+        <p><strong>Lý do hủy:</strong> <?= e($order['cancellation_reason']) ?></p>
+    </section>
+<?php elseif (is_string($order['cancellation_rejection_reason'] ?? null)
+    && trim($order['cancellation_rejection_reason']) !== ''): ?>
+    <section class="order-cancel-panel">
+        <p><strong>Yêu cầu hủy đã bị quản trị từ chối.</strong></p>
+        <p><strong>Lý do từ chối:</strong> <?= e($order['cancellation_rejection_reason']) ?></p>
+    </section>
+<?php elseif ($order['status'] === 'cancelled' && is_string($order['cancellation_reason'] ?? null)): ?>
     <section class="order-cancel-panel">
         <p><strong>Lý do hủy:</strong> <?= e($order['cancellation_reason']) ?></p>
     </section>
@@ -53,9 +65,9 @@
                 <input name="confirm_cancel" type="checkbox" value="1" required>
                 Tôi xác nhận muốn hủy đơn hàng này
             </label>
-            <button class="button danger-button" type="submit">Hủy đơn hàng</button>
+            <button class="button danger-button" type="submit">Gửi yêu cầu hủy</button>
         </form>
-        <p>Chỉ có thể tự hủy khi đơn hàng còn chờ xác nhận.</p>
+        <p>Nếu đơn đang chờ xác nhận, khách có thể hủy ngay. Nếu đơn đã được xác nhận, yêu cầu hủy sẽ chờ quản trị duyệt.</p>
     </section>
 <?php endif; ?>
 

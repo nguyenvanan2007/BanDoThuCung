@@ -72,7 +72,7 @@ final class AdminOrderManager
     {
         $sql =
             'SELECT o.id, o.order_number, o.recipient_name, o.total_vnd, o.status, o.created_at,'
-            . ' o.cancellation_reason, o.payment_method, o.payment_status, o.discount_vnd, u.name AS customer_name,'
+            . ' o.cancellation_reason, o.cancellation_rejection_reason, o.payment_method, o.payment_status, o.discount_vnd, u.name AS customer_name,'
             . ' (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count,'
             . " (SELECT COUNT(*) FROM order_return_requests r WHERE r.order_id = o.id AND r.status = 'pending')"
             . ' AS pending_return_count'
@@ -102,7 +102,7 @@ final class AdminOrderManager
         $statement = $this->connection->prepare(
             'SELECT o.id, o.order_number, o.recipient_name, o.phone, o.shipping_address, o.customer_note,'
             .             ' o.subtotal_vnd, o.shipping_fee_vnd, o.discount_vnd, o.coupon_code, o.total_vnd,'
-            . ' o.payment_method, o.payment_status, o.status, o.cancellation_reason, o.created_at,'
+            . ' o.payment_method, o.payment_status, o.status, o.cancellation_reason, o.cancellation_rejection_reason, o.created_at,'
             . ' u.name AS customer_name, u.email AS customer_email'
             . ' FROM orders o INNER JOIN users u ON u.id = o.user_id'
             . ' WHERE o.id = :id LIMIT 1'
@@ -183,7 +183,85 @@ final class AdminOrderManager
 
     public function cancelForCustomer(string $orderId, string $customerUserId, string $reason): bool
     {
-        return $this->updateStatus($orderId, 'cancelled', $customerUserId, $customerUserId, $reason);
+        if (mb_strlen(trim($reason)) < 3 || mb_strlen(trim($reason)) > 500) {
+            throw new DomainException('Lý do hủy đơn cần có từ 3 đến 500 ký tự.');
+        }
+
+        $this->connection->beginTransaction();
+
+        try {
+            $statement = $this->connection->prepare(
+                'SELECT status, payment_status, user_id, cancellation_reason FROM orders'
+                . ' WHERE id = :id' . $this->lockClause()
+            );
+            $statement->execute(['id' => $orderId]);
+            $order = $statement->fetch();
+
+            if (!is_array($order) || (string) $order['user_id'] !== $customerUserId) {
+                throw new DomainException('Không tìm thấy đơn hàng.');
+            }
+            $status = (string) $order['status'];
+            if (!in_array($status, ['pending', 'confirmed'], true)) {
+                throw new DomainException('Đơn hàng đã ở trạng thái không thể hủy.');
+            }
+            if ((string) $order['payment_status'] === 'paid') {
+                throw new DomainException('Đơn đã thanh toán; cần liên hệ quản trị để xử lý hoàn tiền.');
+            }
+            if (is_string($order['cancellation_reason'] ?? null)
+                && trim($order['cancellation_reason']) !== '') {
+                throw new DomainException('Yêu cầu hủy đơn đang chờ quản trị xác nhận.');
+            }
+
+            if ($status === 'pending') {
+                $this->restoreOrderStock($orderId, $customerUserId, 'cancellation', 'Khách hủy đơn');
+                $this->setOrderStatus($orderId, 'cancelled', $customerUserId, trim($reason));
+            } else {
+                $update = $this->connection->prepare(
+                    'UPDATE orders SET cancellation_reason = :reason, cancellation_rejection_reason = NULL WHERE id = :id'
+                );
+                $update->execute(['reason' => trim($reason), 'id' => $orderId]);
+            }
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function rejectCustomerCancellation(string $orderId, string $rejectionReason): bool
+    {
+        if (mb_strlen(trim($rejectionReason)) < 3 || mb_strlen(trim($rejectionReason)) > 500) {
+            throw new DomainException('Lý do từ chối hủy đơn cần có từ 3 đến 500 ký tự.');
+        }
+
+        $this->connection->beginTransaction();
+
+        try {
+            $statement = $this->connection->prepare(
+                'SELECT status, cancellation_reason FROM orders WHERE id = :id' . $this->lockClause()
+            );
+            $statement->execute(['id' => $orderId]);
+            $order = $statement->fetch();
+
+            if (!is_array($order) || !in_array((string) $order['status'], ['pending', 'confirmed'], true)
+                || !is_string($order['cancellation_reason'] ?? null)
+                || trim($order['cancellation_reason']) === '') {
+                throw new DomainException('Không có yêu cầu hủy đơn đang chờ duyệt.');
+            }
+
+            $update = $this->connection->prepare(
+                'UPDATE orders SET cancellation_reason = NULL, cancellation_rejection_reason = :reason WHERE id = :id'
+            );
+            $update->execute(['reason' => trim($rejectionReason), 'id' => $orderId]);
+            $this->connection->commit();
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
     }
 
     public function customerConfirmReceipt(string $orderId, string $customerUserId): bool
