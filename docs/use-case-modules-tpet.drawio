@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" agent="TPet modular use case diagrams">
+  <diagram id="uc01" name="Tài khoản và phân quyền">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Tài khoản và phân quyền" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="register" parent="1" vertex="1" value="Đăng ký tài khoản" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="login" parent="1" vertex="1" value="Đăng nhập / đăng xuất" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="profile" parent="1" vertex="1" value="Xem và cập nhật hồ sơ giao hàng" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="password" parent="1" vertex="1" value="Đổi mật khẩu sau khi xác minh" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="userlist" parent="1" vertex="1" value="Xem và quản lý tài khoản" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="userstatus" parent="1" vertex="1" value="Cập nhật vai trò / trạng thái tài khoản" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="guest" parent="1" vertex="1" value="Khách truy cập" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="158" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="255" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="448" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-guest-register" edge="1" parent="1" source="guest" target="register" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-guest-login" edge="1" parent="1" source="guest" target="login" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-customer-login" edge="1" parent="1" source="customer" target="login" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-customer-profile" edge="1" parent="1" source="customer" target="profile" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-customer-password" edge="1" parent="1" source="customer" target="password" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-admin-userlist" edge="1" parent="1" source="admin" target="userlist" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc01-edge-admin-userstatus" edge="1" parent="1" source="admin" target="userstatus" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc02" name="Tra cứu catalog sản phẩm">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Tra cứu catalog sản phẩm" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="browse" parent="1" vertex="1" value="Xem danh mục và danh sách sản phẩm" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="search" parent="1" vertex="1" value="Tìm kiếm theo tên hoặc mã sản phẩm" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="filter" parent="1" vertex="1" value="Lọc theo loài, danh mục và khoảng giá" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="sort" parent="1" vertex="1" value="Sắp xếp danh sách theo giá / tên" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="details" parent="1" vertex="1" value="Xem chi tiết, ảnh và mô tả" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="variant" parent="1" vertex="1" value="Chọn biến thể và xem giá, tồn kho" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="guest" parent="1" vertex="1" value="Khách truy cập" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="274" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="303" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-guest-browse" edge="1" parent="1" source="guest" target="browse" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-customer-browse" edge="1" parent="1" source="customer" target="browse" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-guest-search" edge="1" parent="1" source="guest" target="search" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-customer-search" edge="1" parent="1" source="customer" target="search" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-guest-filter" edge="1" parent="1" source="guest" target="filter" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-customer-filter" edge="1" parent="1" source="customer" target="filter" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-guest-sort" edge="1" parent="1" source="guest" target="sort" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-customer-sort" edge="1" parent="1" source="customer" target="sort" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-guest-details" edge="1" parent="1" source="guest" target="details" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-customer-details" edge="1" parent="1" source="customer" target="details" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc02-edge-customer-variant" edge="1" parent="1" source="customer" target="variant" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc03" name="Giỏ hàng, đặt hàng và thanh toán">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Giỏ hàng, đặt hàng và thanh toán" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="cart" parent="1" vertex="1" value="Thêm, sửa số lượng hoặc xóa mặt hàng" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="coupon" parent="1" vertex="1" value="Áp dụng và kiểm tra mã giảm giá" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="checkout" parent="1" vertex="1" value="Nhập người nhận và xác nhận đơn" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="calculate" parent="1" vertex="1" value="Máy chủ kiểm tra tồn và tính lại tổng tiền" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="cod" parent="1" vertex="1" value="Chọn thanh toán COD" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="qr" parent="1" vertex="1" value="Hiển thị mã QR chuyển khoản" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="callback" parent="1" vertex="1" value="Xác thực webhook và ghi nhận thanh toán" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="590" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="303" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="sepay" parent="1" vertex="1" value="SePay" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="593" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-customer-cart" edge="1" parent="1" source="customer" target="cart" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-customer-coupon" edge="1" parent="1" source="customer" target="coupon" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-customer-checkout" edge="1" parent="1" source="customer" target="checkout" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-customer-calculate" edge="1" parent="1" source="customer" target="calculate" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-customer-cod" edge="1" parent="1" source="customer" target="cod" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-customer-qr" edge="1" parent="1" source="customer" target="qr" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc03-edge-sepay-callback" edge="1" parent="1" source="sepay" target="callback" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc04" name="Theo dõi đơn và hủy đơn">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Theo dõi đơn và hủy đơn" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="history" parent="1" vertex="1" value="Xem đơn hàng và lịch sử trạng thái" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="cancelpending" parent="1" vertex="1" value="Khách tự hủy đơn đang chờ xác nhận" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="request" parent="1" vertex="1" value="Gửi lý do yêu cầu hủy đơn đã xác nhận" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="review" parent="1" vertex="1" value="Xem yêu cầu hủy và lý do khách" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="approve" parent="1" vertex="1" value="Đồng ý hủy đơn và hoàn tồn kho" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="reject" parent="1" vertex="1" value="Từ chối yêu cầu và nhập lý do bắt buộc" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="notify" parent="1" vertex="1" value="Khách xem kết quả và lý do từ chối" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="590" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="375" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="303" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-customer-history" edge="1" parent="1" source="customer" target="history" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-customer-cancelpending" edge="1" parent="1" source="customer" target="cancelpending" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-customer-request" edge="1" parent="1" source="customer" target="request" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-admin-review" edge="1" parent="1" source="admin" target="review" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-admin-approve" edge="1" parent="1" source="admin" target="approve" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-admin-reject" edge="1" parent="1" source="admin" target="reject" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc04-edge-customer-notify" edge="1" parent="1" source="customer" target="notify" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc05" name="Giao nhận và đổi trả">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Giao nhận và đổi trả" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="update" parent="1" vertex="1" value="Admin cập nhật trạng thái giao hàng" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="confirm" parent="1" vertex="1" value="Khách xác nhận đã nhận hàng" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="auto" parent="1" vertex="1" value="Tự hoàn tất sau 24 giờ" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="request" parent="1" vertex="1" value="Gửi yêu cầu đổi trả kèm lý do và ảnh" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="review" parent="1" vertex="1" value="Duyệt hoặc từ chối đổi trả kèm lý do" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="receive" parent="1" vertex="1" value="Xác nhận nhận hàng trả và hoàn tồn kho" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="231" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="303" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="scheduler" parent="1" vertex="1" value="Tác vụ định kỳ" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="448" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc05-edge-admin-update" edge="1" parent="1" source="admin" target="update" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc05-edge-customer-confirm" edge="1" parent="1" source="customer" target="confirm" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc05-edge-scheduler-auto" edge="1" parent="1" source="scheduler" target="auto" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc05-edge-customer-request" edge="1" parent="1" source="customer" target="request" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc05-edge-admin-review" edge="1" parent="1" source="admin" target="review" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc05-edge-admin-receive" edge="1" parent="1" source="admin" target="receive" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc06" name="Quản lý sản phẩm và danh mục">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Quản lý sản phẩm và danh mục" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="categories" parent="1" vertex="1" value="Tạo, sửa hoặc ẩn danh mục" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="products" parent="1" vertex="1" value="Tạo, sửa hoặc ẩn sản phẩm" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="images" parent="1" vertex="1" value="Chọn và sắp xếp ảnh sản phẩm" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="variants" parent="1" vertex="1" value="Quản lý SKU, giá và tồn theo biến thể" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="details" parent="1" vertex="1" value="Cập nhật mô tả và thông tin sản phẩm" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="protect" parent="1" vertex="1" value="Giữ sản phẩm đã có trong lịch sử đơn" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="303" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc06-edge-admin-categories" edge="1" parent="1" source="admin" target="categories" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc06-edge-admin-products" edge="1" parent="1" source="admin" target="products" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc06-edge-admin-images" edge="1" parent="1" source="admin" target="images" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc06-edge-admin-variants" edge="1" parent="1" source="admin" target="variants" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc06-edge-admin-details" edge="1" parent="1" source="admin" target="details" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc06-edge-admin-protect" edge="1" parent="1" source="admin" target="protect" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc07" name="Quản lý tồn kho">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Quản lý tồn kho" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="view" parent="1" vertex="1" value="Xem tồn kho và lịch sử biến động" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="adjust" parent="1" vertex="1" value="Điều chỉnh tồn kho kèm lý do" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="alert" parent="1" vertex="1" value="Theo dõi cảnh báo tồn thấp" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="reserve" parent="1" vertex="1" value="Giảm tồn khi tạo đơn hợp lệ" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="cancel" parent="1" vertex="1" value="Hoàn tồn khi khách hủy hoặc admin duyệt" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="return" parent="1" vertex="1" value="Hoàn tồn khi xác nhận nhận hàng trả" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="303" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="375" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-admin-view" edge="1" parent="1" source="admin" target="view" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-admin-adjust" edge="1" parent="1" source="admin" target="adjust" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-admin-alert" edge="1" parent="1" source="admin" target="alert" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-customer-reserve" edge="1" parent="1" source="customer" target="reserve" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-customer-cancel" edge="1" parent="1" source="customer" target="cancel" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-admin-cancel" edge="1" parent="1" source="admin" target="cancel" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc07-edge-admin-return" edge="1" parent="1" source="admin" target="return" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc08" name="Mã giảm giá và báo cáo">
+    <mxGraphModel dx="1400" dy="750" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="750">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="Hệ thống TPet - Mã giảm giá và báo cáo" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;fontColor=#333333;strokeColor=#52646c;">
+          <mxGeometry x="230" y="78" width="950" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="manage" parent="1" vertex="1" value="Tạo, sửa, bật hoặc tắt mã giảm giá" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="apply" parent="1" vertex="1" value="Kiểm tra điều kiện và áp dụng coupon" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="155" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="redemptions" parent="1" vertex="1" value="Theo dõi lượt dùng mã" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="sales" parent="1" vertex="1" value="Xem đơn hàng và doanh thu" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="300" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="products" parent="1" vertex="1" value="Xem sản phẩm bán nhanh / chậm" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="285" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="inventory" parent="1" vertex="1" value="Xem cảnh báo tồn kho" style="ellipse;whiteSpace=wrap;html=1;fontSize=16;">
+          <mxGeometry x="745" y="445" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="100" y="332" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" parent="1" vertex="1" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;">
+          <mxGeometry x="1225" y="158" width="70" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="uc08-edge-admin-manage" edge="1" parent="1" source="admin" target="manage" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc08-edge-customer-apply" edge="1" parent="1" source="customer" target="apply" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc08-edge-admin-redemptions" edge="1" parent="1" source="admin" target="redemptions" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc08-edge-admin-sales" edge="1" parent="1" source="admin" target="sales" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc08-edge-admin-products" edge="1" parent="1" source="admin" target="products" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc08-edge-admin-inventory" edge="1" parent="1" source="admin" target="inventory" style="endArrow=none;html=1;rounded=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

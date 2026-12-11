@@ -395,7 +395,7 @@ final class AdminController extends Controller
             $this->flashError('Không tìm thấy đơn hàng.');
             $this->redirect('/admin/orders');
         }
-        if ((string) $order['status'] !== 'pending'
+        if ((string) $order['status'] !== 'confirmed'
             || !is_string($order['cancellation_reason'] ?? null)
             || trim($order['cancellation_reason']) === '') {
             $this->flashError('Không có yêu cầu hủy đơn đang chờ duyệt.');

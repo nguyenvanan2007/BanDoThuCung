@@ -245,7 +245,7 @@ final class AdminOrderManager
             $statement->execute(['id' => $orderId]);
             $order = $statement->fetch();
 
-            if (!is_array($order) || !in_array((string) $order['status'], ['pending', 'confirmed'], true)
+            if (!is_array($order) || (string) $order['status'] !== 'confirmed'
                 || !is_string($order['cancellation_reason'] ?? null)
                 || trim($order['cancellation_reason']) === '') {
                 throw new DomainException('Không có yêu cầu hủy đơn đang chờ duyệt.');

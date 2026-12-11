@@ -120,11 +120,13 @@ final class OrderController extends Controller
                 static fn () => $mailer->sendStatusUpdate($updatedOrder),
                 'customer cancellation ' . $orderId
             );
-            foreach ($manager->findActiveAdminEmails() as $adminEmail) {
-                OrderNotificationMailer::attempt(
-                    static fn () => $mailer->sendAdminCancellationNotice($updatedOrder, $adminEmail),
-                    'admin cancellation ' . $orderId
-                );
+            if ($updatedOrder['status'] !== 'cancelled') {
+                foreach ($manager->findActiveAdminEmails() as $adminEmail) {
+                    OrderNotificationMailer::attempt(
+                        static fn () => $mailer->sendAdminCancellationNotice($updatedOrder, $adminEmail),
+                        'admin cancellation ' . $orderId
+                    );
+                }
             }
         }
         $this->flashSuccess($updatedOrder !== null && $updatedOrder['status'] === 'cancelled'
